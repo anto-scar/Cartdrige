@@ -1,0 +1,31 @@
+{
+  "name": "ludoteca",
+  "version": "1.0.0",
+  "description": "Libreria per i giochi non Steam, con copertine e informazioni trovate online",
+  "main": "src/main/main.js",
+  "author": "Ludoteca",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.*js\"",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^44.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "it.ludoteca.app",
+    "productName": "Ludoteca",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["src/**/*", "package.json", "build/icon.png"],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [{ "target": "portable", "arch": ["x64"] }, { "target": "nsis", "arch": ["x64"] }]
+    },
+    "portable": { "artifactName": "Ludoteca-portatile.exe" },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "artifactName": "Ludoteca-installazione.exe" }
+  }
+}
