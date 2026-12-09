@@ -6,10 +6,10 @@ import { openAddGame } from './add.js';
 import { gameMenu } from '../menus.js';
 
 export const SORTS = {
-  alpha: { label: 'Ordine alfabetico', fn: (a, b) => compareText(a.title, b.title) },
-  recent: { label: 'Giocati di recente', fn: (a, b) => b.lastPlayed - a.lastPlayed || compareText(a.title, b.title) },
-  playtime: { label: 'Tempo di gioco', fn: (a, b) => b.playSeconds - a.playSeconds || compareText(a.title, b.title) },
-  added: { label: 'Aggiunti di recente', fn: (a, b) => b.addedAt - a.addedAt }
+  alpha: { label: 'Alphabetical', fn: (a, b) => compareText(a.title, b.title) },
+  recent: { label: 'Recently played', fn: (a, b) => b.lastPlayed - a.lastPlayed || compareText(a.title, b.title) },
+  playtime: { label: 'Play time', fn: (a, b) => b.playSeconds - a.playSeconds || compareText(a.title, b.title) },
+  added: { label: 'Recently added', fn: (a, b) => b.addedAt - a.addedAt }
 };
 
 export function visibleGames() {
@@ -37,29 +37,29 @@ export function renderLibrary() {
         options.map(([v, text]) => h('option', { value: v, selected: v === value }, text))));
 
   return h('div', { class: 'library' },
-    !filtered && recent.length > 0 && h('section', { class: 'shelf' }, h('h2', {}, 'GIOCATI DI RECENTE'),
+    !filtered && recent.length > 0 && h('section', { class: 'shelf' }, h('h2', {}, 'RECENTLY PLAYED'),
       h('div', { class: 'shelf-row' }, recent.map((g) => gameCard(g, { onOpen: open(g), onMenu: (e) => gameMenu(e, g), size: 'small' })))),
     h('div', { class: 'toolbar' },
-      h('h2', {}, 'Tutti i giochi ', h('span', { class: 'count' }, `(${games.length}${filtered ? ` su ${all.length}` : ''})`)),
+      h('h2', {}, 'All games ', h('span', { class: 'count' }, `(${games.length}${filtered ? ` of ${all.length}` : ''})`)),
       h('span', { class: 'spacer' }),
-      selectBox('PIATTAFORMA', prefs.platform, [['', 'Tutte'], ...usedPlatforms.map((p) => [p, platformLabel(p)])], (v) => setPrefs({ platform: v })),
-      selectBox('MODALITÀ', prefs.tag, [['', 'Tutte'], ...app.data.constants.tags.map((t) => [t.id, t.label])], (v) => setPrefs({ tag: v })),
-      selectBox('ORDINA PER', prefs.sort, Object.entries(SORTS).map(([k, v]) => [k, v.label]), (v) => setPrefs({ sort: v }))),
+      selectBox('PLATFORM', prefs.platform, [['', 'All'], ...usedPlatforms.map((p) => [p, platformLabel(p)])], (v) => setPrefs({ platform: v })),
+      selectBox('MODE', prefs.tag, [['', 'All'], ...app.data.constants.tags.map((t) => [t.id, t.label])], (v) => setPrefs({ tag: v })),
+      selectBox('SORT BY', prefs.sort, Object.entries(SORTS).map(([k, v]) => [k, v.label]), (v) => setPrefs({ sort: v }))),
     games.length
       ? h('div', { class: 'grid' }, games.map((g) => gameCard(g, { onOpen: open(g), onMenu: (e) => gameMenu(e, g) })))
-      : h('div', { class: 'empty-inline' }, 'Nessun gioco corrisponde ai filtri.',
-        h('button', { class: 'link', onClick: () => { setPrefs({ platform: '', tag: '' }); app.sidebarFilter = ''; notify(); } }, 'Azzera i filtri')));
+      : h('div', { class: 'empty-inline' }, 'No games match the filters.',
+        h('button', { class: 'link', onClick: () => { setPrefs({ platform: '', tag: '' }); app.sidebarFilter = ''; notify(); } }, 'Clear filters')));
 }
 
 function emptyLibrary() {
   return h('div', { class: 'empty-state' },
-    h('div', { class: 'empty-logo' }, 'L'),
-    h('h2', {}, 'La tua libreria è vuota'),
-    h('p', {}, 'Aggiungi i giochi che non sono su Steam: Ludoteca cerca copertina e informazioni online, tu indichi solo come avviarli.'),
+    h('div', { class: 'empty-logo' }, 'C'),
+    h('h2', {}, 'Your library is empty'),
+    h('p', {}, 'Add the games that are not on Steam: Cartridge looks up covers and info online, you just say how to launch them.'),
     h('div', { class: 'row-actions center' },
-      h('button', { class: 'btn primary', onClick: () => openAddGame() }, '+ Aggiungi un gioco'),
-      h('button', { class: 'btn', onClick: () => navigate({ name: 'emulators' }) }, 'Configura un emulatore')),
-    h('p', { class: 'hint' }, 'Hai già una cartella di ROM? Dalla scheda Emulatori puoi importarle tutte in un colpo solo.'));
+      h('button', { class: 'btn primary', onClick: () => openAddGame() }, '+ Add a game'),
+      h('button', { class: 'btn', onClick: () => navigate({ name: 'emulators' }) }, 'Set up an emulator')),
+    h('p', { class: 'hint' }, 'Already have a ROM folder? From the Emulators tab you can import them all at once.'));
 }
 
 export { call };

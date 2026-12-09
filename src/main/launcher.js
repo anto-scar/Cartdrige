@@ -4,7 +4,7 @@ const path = require('path');
 
 const BLOCKED_SCHEMES = new Set(['file', 'javascript', 'data', 'vbscript', 'ms-msdt', 'search-ms']);
 
-// Divide una riga di argomenti rispettando le virgolette. Le barre "\" restano come sono.
+// Splits an argument line respecting quotes. Backslashes are left as they are.
 function parseArgs(line) {
   const args = [];
   let current = '';
@@ -32,46 +32,46 @@ const winPath = path.win32;
 function checkUrl(url) {
   const match = /^([a-z][a-z0-9+.-]+):/i.exec(url);
   if (!match || BLOCKED_SCHEMES.has(match[1].toLowerCase())) {
-    throw new Error('Indirizzo non valido. Esempi: steam://…, com.epicgames.launcher://…, https://…');
+    throw new Error('Invalid address. Examples: steam://…, com.epicgames.launcher://…, https://…');
   }
   return url;
 }
 
-// Decide come avviare un'opzione. "deps" fornisce l'accesso a file e collegamenti.
+// Decides how to launch an option. "deps" provides access to files and shortcuts.
 function buildPlan(option, emulator, deps) {
   const required = (file, what) => {
-    if (!file) throw new Error(`Manca il percorso ${what}. Impostalo nelle opzioni di avvio.`);
-    if (!deps.exists(file)) throw new Error(`File non trovato:\n${file}`);
+    if (!file) throw new Error(`The path for ${what} is missing. Set it in the launch options.`);
+    if (!deps.exists(file)) throw new Error(`File not found:\n${file}`);
     return file;
   };
 
   if (option.type === 'link') {
-    if (!option.path) throw new Error('Manca l’indirizzo da aprire.');
+    if (!option.path) throw new Error('The address to open is missing.');
     return { kind: 'url', url: checkUrl(option.path) };
   }
 
   if (option.type === 'emulator') {
-    if (!emulator) throw new Error('Scegli un emulatore nelle opzioni di avvio.');
-    const exe = required(emulator.path, `dell’emulatore ${emulator.name}`);
-    const rom = required(option.path, 'del gioco (ROM)');
+    if (!emulator) throw new Error('Choose an emulator in the launch options.');
+    const exe = required(emulator.path, `the emulator ${emulator.name}`);
+    const rom = required(option.path, 'the game (ROM)');
     const template = parseArgs(emulator.args);
     if (!template.some((a) => a.includes('{rom}'))) template.push('{rom}');
-    // La sostituzione avviene dopo la divisione: spazi e virgolette nel percorso sono sicuri.
+    // Substitution happens after splitting: spaces and quotes in the path are safe.
     const args = template.map((a) => a.split('{rom}').join(rom)).concat(parseArgs(option.args));
     const cwd = option.cwd || winPath.dirname(exe);
     const argLine = args.map(quoteArg).join(' ');
-    // Un emulatore indicato come .bat o .lnk passa da Windows, come i programmi.
+    // An emulator given as .bat or .lnk goes through Windows, like programs.
     if (!['.exe', '.com'].includes(winPath.extname(exe).toLowerCase())) return { kind: 'shell', file: exe, argLine, cwd, admin: option.runAsAdmin };
     return { kind: 'spawn', file: exe, args, argLine, cwd, admin: option.runAsAdmin };
   }
 
-  const file = required(option.path, 'del programma');
+  const file = required(option.path, 'the program');
   const extension = winPath.extname(file).toLowerCase();
   const cwd = option.cwd || winPath.dirname(file);
 
   if (extension === '.url') {
     const match = /^URL=(.+)$/im.exec(deps.readText(file));
-    if (!match) throw new Error('Il collegamento .url non contiene un indirizzo.');
+    if (!match) throw new Error('The .url shortcut does not contain an address.');
     return { kind: 'url', url: checkUrl(match[1].trim()) };
   }
   if (extension === '.lnk') {
@@ -85,7 +85,7 @@ function buildPlan(option, emulator, deps) {
   if (extension === '.exe' || extension === '.com') {
     return { kind: 'spawn', file, args: parseArgs(option.args), argLine: option.args, cwd, admin: option.runAsAdmin };
   }
-  // .bat, .cmd e altri file vengono aperti da Windows, ciascuno nella sua finestra.
+  // .bat, .cmd and other files are opened by Windows, each in its own window.
   return { kind: 'shell', file, argLine: option.args, cwd, admin: option.runAsAdmin };
 }
 
@@ -94,7 +94,7 @@ function quoteArg(arg) {
   return `"${arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`;
 }
 
-// Script PowerShell che avvia tramite Windows (anche come amministratore) e attende la chiusura.
+// PowerShell script that launches through Windows (also as administrator) and waits for it to close.
 function powershellCommand({ file, argLine, cwd, admin }) {
   const quote = (value) => `'${String(value || '').replace(/['‘’‚‛]/g, '$&$&')}'`;
   const script = [
@@ -139,7 +139,7 @@ function createLauncher(deps) {
     onEnd(gameId, Math.max(0, Math.round(seconds)), note);
   }
 
-  // Conta il tempo seguendo il processo del gioco (utile con i launcher esterni).
+  // Counts time by following the game process (useful with external launchers).
   function watchProcess(gameId, name) {
     const session = sessions.get(gameId);
     const target = /\.exe$/i.test(name) ? name.toLowerCase() : `${name.toLowerCase()}.exe`;
@@ -159,11 +159,11 @@ function createLauncher(deps) {
         } else if (session.startedAt) {
           if (++misses >= 2) finish(gameId, (session.seenAt - session.startedAt) / 1000);
         } else if (now() - launchedAt > appearTimeoutMs) {
-          finish(gameId, 0, `Il processo "${target}" non è mai comparso: controlla il nome nelle opzioni di avvio.`);
+          finish(gameId, 0, `The process "${target}" never appeared: check the name in the launch options.`);
         }
       } catch {
         if (sessions.has(gameId) && !session.startedAt && now() - launchedAt > appearTimeoutMs) {
-          finish(gameId, 0, 'Non riesco a leggere l’elenco dei processi di Windows: le ore di gioco non verranno contate.');
+          finish(gameId, 0, 'Cannot read the Windows process list: play time will not be counted.');
         }
       } finally {
         busy = false;
@@ -182,7 +182,7 @@ function createLauncher(deps) {
   }
 
   async function launch(gameId, option, emulator) {
-    if (sessions.has(gameId)) throw new Error('Il gioco risulta già in esecuzione.');
+    if (sessions.has(gameId)) throw new Error('The game is already running.');
     const plan = buildPlan(option, emulator, deps);
     const session = { startedAt: null, timer: null };
     sessions.set(gameId, session);
@@ -200,7 +200,7 @@ function createLauncher(deps) {
         try {
           child = await start(plan, plan.cwd, false);
         } catch (error) {
-          // Il gioco richiede i privilegi di amministratore: Windows mostrerà la richiesta.
+          // The game needs administrator privileges: Windows will show the prompt.
           if (!['EACCES', 'UNKNOWN', 'EPERM'].includes(error.code)) throw error;
           viaShell = true;
         }
@@ -212,7 +212,7 @@ function createLauncher(deps) {
       child.once('exit', (code) => {
         if (viaShell && code === 90) {
           finish(gameId, 0);
-          onError(gameId, 'Windows non ha avviato il programma (richiesta annullata o file non apribile).');
+          onError(gameId, 'Windows did not start the program (request cancelled or file cannot be opened).');
         } else if (!option.processName) {
           finish(gameId, (now() - launchedAt) / 1000);
         }
@@ -220,7 +220,7 @@ function createLauncher(deps) {
       if (option.processName) watchProcess(gameId, option.processName);
     } catch (error) {
       sessions.delete(gameId);
-      throw new Error(`Avvio non riuscito: ${error.message}`);
+      throw new Error(`Launch failed: ${error.message}`);
     }
   }
 

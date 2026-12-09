@@ -13,7 +13,7 @@ const { tempDir, fakeFetch } = require('./helpers');
 function setup({ fetchOptions, launcherOverrides = {}, files = [] } = {}) {
   const dir = tempDir();
   const store = createStore(dir);
-  const fetch = fakeFetch({ images: ['library_600x900_2x', 'upload.wikimedia.org', 'library_hero', 'coverM/IT/RMCP01', 'Named_Boxarts/Mario%20Kart%20Wii'], ...fetchOptions });
+  const fetch = fakeFetch({ images: ['library_600x900_2x', 'upload.wikimedia.org', 'library_hero', 'coverM/EN/RMCP01', 'Named_Boxarts/Mario%20Kart%20Wii'], ...fetchOptions });
   const metadata = createMetadata(fetch);
   const images = createImages(store.imagesDir, metadata.request);
   const events = [];
@@ -39,36 +39,36 @@ test('aggiunta con scheda online: copertina, sfondo, etichette e titolo', async 
   const game = store.find(id);
   assert.match(game.images.cover, new RegExp(`^${id}/cover-\\d+\\.jpg|png$`));
   assert.ok(game.images.hero);
-  assert.equal(game.images.logo, '', 'il logo non esiste: nessuna immagine finta');
+  assert.equal(game.images.logo, '', 'the logo does not exist: no fake image');
   assert.deepEqual(game.tags, ['story', 'single', 'multi', 'competitive']);
   assert.equal(game.info.developers[0], 'Infinity Ward');
   assert.equal(game.launch[0].label, 'Campagna');
   assert.ok(fs.existsSync(path.join(store.imagesDir, game.images.cover)));
 });
 
-test('un titolo scritto dall’utente non viene sovrascritto dalle info online', async () => {
+test('a title typed by the user is not overwritten by the online info', async () => {
   const { api, store } = setup();
   const { results } = await api.searchGames({ query: 'cod mw1', platform: 'pc' });
-  const { id } = await api.addGame({ title: 'CoD MW1 (la mia copia)', platform: 'pc', candidate: results[0], launch: [] });
-  assert.equal(store.find(id).title, 'CoD MW1 (la mia copia)');
+  const { id } = await api.addGame({ title: 'CoD MW1 (my copy)', platform: 'pc', candidate: results[0], launch: [] });
+  assert.equal(store.find(id).title, 'CoD MW1 (my copy)');
   assert.ok(store.find(id).info.description);
 });
 
-test('senza rete il gioco viene aggiunto lo stesso, con un avviso', async () => {
+test('without a network the game is still added, with a warning', async () => {
   const { api, store } = setup({ fetchOptions: { offline: true } });
   const candidate = { key: 'steam:7940', source: 'steam', id: '7940', title: 'CoD', platforms: ['pc'] };
   const { id, warning } = await api.addGame({ title: 'CoD', platform: 'pc', candidate, launch: [] });
-  assert.match(warning, /non è stato possibile scaricare/);
+  assert.match(warning, /could not be downloaded/);
   assert.equal(store.find(id).title, 'CoD');
 });
 
-test('le opzioni di avvio senza percorso vengono scartate', async () => {
+test('launch options without a path are discarded', async () => {
   const { api, store } = setup();
   const { id } = await api.addGame({ title: 'X', platform: 'pc', launch: [{ type: 'program', path: '' }] });
   assert.equal(store.find(id).launch.length, 0);
 });
 
-test('Wii: l’ID del disco letto dalla ROM serve a trovare la copertina', async () => {
+test('Wii: the disc ID read from the ROM is used to find the cover', async () => {
   const dir = tempDir();
   const rom = path.join(dir, 'Mario Kart Wii (Europe).iso');
   const buffer = Buffer.alloc(0x100);
@@ -82,22 +82,22 @@ test('Wii: l’ID del disco letto dalla ROM serve a trovare la copertina', async
   assert.equal(game.discId, 'RMCP01');
   assert.equal(game.romName, 'Mario Kart Wii (Europe)');
   assert.ok(game.images.cover);
-  assert.ok(fetch.calls.some((u) => u.includes('Named_Boxarts/Mario%20Kart%20Wii%20(Europe).png')), 'prima libretro con il nome del file');
+  assert.ok(fetch.calls.some((u) => u.includes('Named_Boxarts/Mario%20Kart%20Wii%20(Europe).png')), 'libretro first, using the file name');
 });
 
-test('modifica: descrizione, tag manuali e percorsi; campi non ammessi ignorati', async () => {
+test('edit: description, manual tags and paths; disallowed fields ignored', async () => {
   const { api, store } = setup();
   const { id } = await api.addGame({ title: 'A', platform: 'pc', launch: [] });
   await api.updateGame({ id, patch: { description: 'Mia nota', tags: ['coop'], tagsManual: true, playSeconds: 99999, images: { cover: 'x/y.png' }, launch: [{ type: 'program', path: 'C:\\a.exe' }, { type: 'program', path: '' }] } });
   const game = store.find(id);
   assert.equal(game.info.description, 'Mia nota');
   assert.deepEqual(game.tags, ['coop']);
-  assert.equal(game.playSeconds, 0, 'le ore non si modificano dall’interfaccia');
+  assert.equal(game.playSeconds, 0, 'play time cannot be changed from the UI');
   assert.equal(game.images.cover, '');
   assert.equal(game.launch.length, 1);
 });
 
-test('aggiornare le info non cambia i tag scelti a mano', async () => {
+test('refreshing the info does not change hand-picked tags', async () => {
   const { api, store } = setup();
   const { id } = await api.addGame({ title: 'Mario Kart Wii', platform: 'wii', launch: [] });
   await api.updateGame({ id, patch: { tags: ['story'], tagsManual: true } });
@@ -107,7 +107,7 @@ test('aggiornare le info non cambia i tag scelti a mano', async () => {
   assert.ok(store.find(id).info.description);
 });
 
-test('avvio: usa il primo pulsante o quello scelto, e l’emulatore collegato', async () => {
+test('launch: uses the first button or the chosen one, and the linked emulator', async () => {
   const { api, store, launched } = setup();
   const emulatorId = await api.saveEmulator({ emulator: { name: 'Dolphin', path: 'C:\\Dolphin.exe', args: '-b -e "{rom}"', platforms: ['wii'], extensions: ['iso'] } });
   const { id } = await api.addGame({ title: 'MK', platform: 'wii', launch: [{ id: 'a1', type: 'emulator', emulatorId, path: 'D:\\mk.iso' }, { id: 'a2', type: 'program', label: 'Altro', path: 'C:\\b.exe' }] });
@@ -119,16 +119,16 @@ test('avvio: usa il primo pulsante o quello scelto, e l’emulatore collegato', 
   assert.ok(store.find(id).lastPlayed > 0);
 });
 
-test('avvio fallito: errore all’utente e "ultimo avvio" non cambia', async () => {
-  const { api, store } = setup({ launcherOverrides: { launch: async () => { throw new Error('Avvio non riuscito: File non trovato'); } } });
+test('failed launch: error to the user and "last played" does not change', async () => {
+  const { api, store } = setup({ launcherOverrides: { launch: async () => { throw new Error('Launch failed: File not found'); } } });
   const { id } = await api.addGame({ title: 'X', platform: 'pc', launch: [{ type: 'program', path: 'C:\\x.exe' }] });
-  await assert.rejects(api.launchGame({ id }), /File non trovato/);
+  await assert.rejects(api.launchGame({ id }), /File not found/);
   assert.equal(store.find(id).lastPlayed, 0);
   const { id: bare } = await api.addGame({ title: 'Senza', platform: 'pc', launch: [] });
-  await assert.rejects(api.launchGame({ id: bare }), /Nessuna opzione di avvio/);
+  await assert.rejects(api.launchGame({ id: bare }), /No launch option/);
 });
 
-test('eliminazione: gioco e immagini spariscono', async () => {
+test('deletion: game and images disappear', async () => {
   const { api, store } = setup();
   const { results } = await api.searchGames({ query: 'cod mw1', platform: 'pc' });
   const { id } = await api.addGame({ title: 'CoD', platform: 'pc', candidate: results[0], launch: [] });
@@ -142,7 +142,7 @@ test('importazione ROM: console, copertine e corrispondenze automatiche', async 
   const folder = tempDir();
   const wiiDisc = (id, title) => { const b = Buffer.alloc(0x100); b.write(id, 0, 'ascii'); b.write(title, 0x20, 'latin1'); b.writeUInt32BE(0x5d1c9ea3, 0x18); return b; };
   fs.writeFileSync(path.join(folder, 'Mario Kart Wii (Europe).iso'), wiiDisc('RMCP01', 'Mario Kart Wii'));
-  fs.writeFileSync(path.join(folder, 'Gioco Sconosciuto.iso'), wiiDisc('RXXP01', 'Boh'));
+  fs.writeFileSync(path.join(folder, 'Unknown Game.iso'), wiiDisc('RXXP01', 'Boh'));
   const { api, store, events } = setup();
   const emulatorId = await api.saveEmulator({ emulator: { preset: 'dolphin', name: 'Dolphin', path: 'C:\\Dolphin.exe', args: '-b -e "{rom}"', platforms: ['wii', 'gamecube'], extensions: ['iso'] } });
   const roms = await api.scanRoms({ emulatorId, folder });
@@ -155,26 +155,26 @@ test('importazione ROM: console, copertine e corrispondenze automatiche', async 
   assert.ok(mk.images.cover && mk.info.description);
   const unknown = store.data.games.find((g) => g.discId === 'RXXP01');
   assert.equal(unknown.info.description, '');
-  assert.equal(unknown.images.cover, '', 'nessuna copertina trovata per un gioco sconosciuto');
+  assert.equal(unknown.images.cover, '', 'no cover found for an unknown game');
   assert.deepEqual(events.filter(([c]) => c === 'progress').at(-1), ['progress', null]);
   assert.equal(store.data.emulators[0].romFolder, folder);
   const again = await api.scanRoms({ emulatorId, folder });
-  assert.ok(again.every((r) => r.already), 'i giochi già importati sono segnalati');
+  assert.ok(again.every((r) => r.already), 'already imported games are flagged');
 });
 
-test('backup: ripristino rifiutato con un gioco in esecuzione', async () => {
+test('backup: restore refused while a game is running', async () => {
   const { api } = setup({ launcherOverrides: { running: () => ['x'] }, files: ['C:\\b'] });
-  await assert.rejects(api.importBackup(), /Chiudi i giochi/);
+  await assert.rejects(api.importBackup(), /Close the running games/);
 });
 
-test('openWeb accetta solo https', async () => {
+test('openWeb only accepts https', async () => {
   const { api } = setup();
-  await assert.rejects(api.openWeb({ url: 'file:///C:/Windows/notepad.exe' }), /non valido/);
-  await assert.rejects(api.openWeb({ url: 'http://x' }), /non valido/);
+  await assert.rejects(api.openWeb({ url: 'file:///C:/Windows/notepad.exe' }), /[Ii]nvalid/);
+  await assert.rejects(api.openWeb({ url: 'http://x' }), /[Ii]nvalid/);
   await api.openWeb({ url: 'https://store.steampowered.com/app/7940/' });
 });
 
-test('scelta immagine dal disco', async () => {
+test('choosing an image from disk', async () => {
   const src = path.join(tempDir(), 'mia.png');
   fs.writeFileSync(src, 'PNG');
   const { api, store } = setup({ files: [src] });
@@ -183,5 +183,5 @@ test('scelta immagine dal disco', async () => {
   assert.ok(store.find(id).images.cover);
   await api.removeImage({ id, kind: 'cover' });
   assert.equal(store.find(id).images.cover, '');
-  await assert.rejects(api.chooseImage({ id, kind: '../x' }), /non valido/);
+  await assert.rejects(api.chooseImage({ id, kind: '../x' }), /[Ii]nvalid/);
 });

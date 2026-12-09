@@ -43,7 +43,7 @@ function createMetadata(fetchImpl) {
     const unique = new Map();
     for (const item of lists.flat()) if (!unique.has(item.key)) unique.set(item.key, item);
 
-    // Se lo stesso gioco arriva da entrambe le fonti, resta una voce sola.
+    // If the same game comes from both sources, only one entry is kept.
     const steamKeys = new Set([...unique.values()].filter((c) => c.source === 'steam').map((c) => c.id));
     const merged = [...unique.values()].filter((c) => {
       if (c.source !== 'wikidata' || !c.steamId || !steamKeys.has(String(c.steamId))) return true;
@@ -51,7 +51,7 @@ function createMetadata(fetchImpl) {
       twin.year = c.year;
       twin.platforms = [...new Set([...twin.platforms, ...c.platforms])];
       twin.altTitle = c.altTitle;
-      // Su console conviene la voce di Wikidata, su PC quella di Steam.
+      // On consoles the Wikidata entry is preferred, on PC the Steam one.
       return Boolean(platform && platform !== 'pc' && platform !== 'other');
     });
 
@@ -62,7 +62,7 @@ function createMetadata(fetchImpl) {
     return { results, errors: [...failed], offline: attempts > 0 && failed.size === 2 && !results.length };
   }
 
-  // Corrispondenza automatica, usata nell'importazione: solo se il titolo coincide.
+  // Automatic match, used when importing: only if the title is the same.
   async function autoMatch(title, platform) {
     const { results } = await search(title, platform);
     const wanted = normalize(title);
@@ -82,19 +82,19 @@ function createMetadata(fetchImpl) {
 
     if (candidate.source === 'steam') {
       steamData = await steam.details(candidate.id);
-      // Wikipedia serve solo come riserva: se non risponde non è un errore.
+      // Wikipedia is only a fallback: if it does not respond it is not an error.
       try {
         const qid = await wiki.findBySteamId(candidate.id);
         if (qid) wikiData = await wiki.details(qid);
       } catch { /* facoltativo */ }
     } else if (candidate.source === 'wikidata') {
       wikiData = await wiki.details(candidate.id);
-      // Per i giochi PC la scheda Steam aggiunge immagini migliori.
+      // For PC games the Steam page adds better images.
       if (platform === 'pc' && wikiData.steamId) {
         try { steamData = await steam.details(wikiData.steamId); } catch { /* facoltativo */ }
       }
     } else {
-      throw new Error('Fonte sconosciuta');
+      throw new Error('Unknown source');
     }
 
     const main = steamData || wikiData;
@@ -136,7 +136,7 @@ function createMetadata(fetchImpl) {
     };
   }
 
-  // Copertine ricavate solo dal file della ROM, senza scheda online.
+  // Covers derived only from the ROM file, without an online page.
   function consoleCovers({ platform, romName, discId, title }) {
     const info = PLATFORMS.find((p) => p.id === platform);
     return [...libretroCovers(info, { romName, titles: [title] }), ...gameTdbCovers(platform, discId)];

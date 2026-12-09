@@ -1,7 +1,7 @@
-name: Compila Ludoteca (Windows)
+name: Build Cartridge (Windows)
 
-# Si avvia a mano (Actions -> Run workflow) oppure quando si crea un tag "v1.0.0":
-# in quel caso pubblica anche la release con gli exe.
+# Starts by hand (Actions -> Run workflow) or when a tag like "v1.0.0" is created:
+# in that case it also publishes the release with the exes.
 on:
   workflow_dispatch:
   push:
@@ -23,17 +23,17 @@ jobs:
       - run: npm run dist
       - uses: actions/upload-artifact@v4
         with:
-          name: Ludoteca-Windows
+          name: Cartridge-Windows
           path: |
-            dist/Ludoteca-portatile.exe
-            dist/Ludoteca-installazione.exe
-      - name: Pubblica la release
+            dist/Cartridge-portable.exe
+            dist/Cartridge-setup.exe
+      - name: Publish the release
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "${{ github.ref_name }}" \
-            dist/Ludoteca-portatile.exe dist/Ludoteca-installazione.exe \
-            --title "Ludoteca ${{ github.ref_name }}" \
-            --notes "Ludoteca-portatile.exe: si avvia con un doppio clic, senza installare. Ludoteca-installazione.exe: installa l'app con il collegamento nel menu Start. Se Windows mostra SmartScreen: Ulteriori informazioni -> Esegui comunque."
+            dist/Cartridge-portable.exe dist/Cartridge-setup.exe \
+            --title "Cartridge ${{ github.ref_name }}" \
+            --notes "Cartridge-portable.exe: runs with a double click, no installation. Cartridge-setup.exe: installs the app with a Start Menu shortcut. If Windows shows SmartScreen: More info -> Run anyway."

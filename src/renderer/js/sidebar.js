@@ -5,13 +5,13 @@ import { gameMenu } from './menus.js';
 
 let listEl = null;
 
-// La casella di ricerca resta la stessa tra un aggiornamento e l'altro, così non perde il cursore.
+// The search box stays the same element between updates, so it keeps the caret.
 export function mountSidebar(root) {
-  const input = h('input', { type: 'search', placeholder: 'Cerca', 'aria-label': 'Cerca nella libreria', spellcheck: 'false' });
+  const input = h('input', { type: 'search', placeholder: 'Search', 'aria-label': 'Search the library', spellcheck: 'false' });
   input.addEventListener('input', () => { app.sidebarFilter = input.value; notify(); });
   listEl = h('div', { class: 'side-list' });
   root.append(
-    h('button', { class: 'home-btn', onClick: () => navigate({ name: 'library' }) }, 'Pagina iniziale'),
+    h('button', { class: 'home-btn', onClick: () => navigate({ name: 'library' }) }, 'Home'),
     h('div', { class: 'side-search' }, icon('search', 16), input),
     listEl);
 }
@@ -23,7 +23,7 @@ export function renderSidebar() {
   const groups = [];
 
   const favorites = games.filter((g) => g.favorite);
-  if (favorites.length) groups.push({ key: 'fav', title: 'PREFERITI', games: favorites });
+  if (favorites.length) groups.push({ key: 'fav', title: 'FAVORITES', games: favorites });
   const collections = [...new Set(app.data.games.flatMap((g) => g.collections))].sort(compareText);
   for (const name of collections) {
     const inside = games.filter((g) => g.collections.includes(name));
@@ -36,7 +36,7 @@ export function renderSidebar() {
 
   const current = app.view.name === 'game' ? app.view.id : null;
   listEl.replaceChildren(...groups.map((group) => {
-    // Durante una ricerca i gruppi restano aperti, così i risultati si vedono.
+    // While searching, groups stay open so the results are visible.
     const isCollapsed = collapsed.has(group.key) && !query;
     return h('section', { class: 'side-group' },
       h('button', { class: 'side-group-head', 'aria-expanded': String(!isCollapsed), onClick: () => {
@@ -54,7 +54,7 @@ export function renderSidebar() {
         ? h('img', { src: imageUrl(game.images.cover), alt: '', loading: 'lazy' })
         : h('span', { class: 'mini-empty' }, game.title.slice(0, 1).toUpperCase()),
       h('span', { class: 'side-name' }, game.title),
-      isRunning(game.id) && h('span', { class: 'side-status' }, 'In esecuzione'))));
+      isRunning(game.id) && h('span', { class: 'side-status' }, 'Running'))));
   }));
-  if (!groups.length) listEl.replaceChildren(h('p', { class: 'side-empty' }, query ? 'Nessun risultato' : 'Nessun gioco ancora'));
+  if (!groups.length) listEl.replaceChildren(h('p', { class: 'side-empty' }, query ? 'No results' : 'No games yet'));
 }

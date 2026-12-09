@@ -1,8 +1,8 @@
 'use strict';
 
-// Le etichette sono una proposta: l'utente può sempre correggerle a mano.
-const STORY_GENRES = /adventure|avventura|rpg|role|ruolo|action|azione|shooter|sparatutto|platform|horror|stealth|visual novel/i;
-const NOT_STORY_GENRES = /racing|corse|guida|sport|simulat|puzzle|rompicapo|party|fighting|picchiaduro|card|carte|casino|rhythm|musical/i;
+// Tags are only a suggestion: the user can always correct them by hand.
+const STORY_GENRES = /adventure|rpg|role|action|shooter|platform|horror|stealth|visual novel/i;
+const NOT_STORY_GENRES = /racing|sport|simulat|puzzle|party|fighting|card|casino|rhythm|musical/i;
 
 function looksStory(single, genres) {
   if (!single) return false;
@@ -14,7 +14,7 @@ function ordered(set) {
   return ['story', 'single', 'multi', 'coop', 'competitive'].filter((tag) => set.has(tag));
 }
 
-// ID delle categorie dello Steam Store.
+// Steam Store category IDs.
 function tagsFromSteam(categoryIds = [], genres = []) {
   const ids = new Set(categoryIds.map(Number));
   const has = (...list) => list.some((id) => ids.has(id));
@@ -27,7 +27,7 @@ function tagsFromSteam(categoryIds = [], genres = []) {
   return ordered(tags);
 }
 
-// Etichette ricavate dalle modalità e dai generi di Wikidata (in inglese).
+// Tags derived from Wikidata modes and genres (in English).
 function tagsFromWiki(modes = [], genres = []) {
   const modeText = modes.join(' | ');
   const tags = new Set();

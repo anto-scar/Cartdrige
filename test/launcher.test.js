@@ -5,11 +5,11 @@ const assert = require('node:assert/strict');
 const { EventEmitter } = require('events');
 const { parseArgs, quoteArg, buildPlan, powershellCommand, parseTaskList, createLauncher } = require('../src/main/launcher');
 
-const files = new Set(['C:\\Giochi\\CoD\\iw3sp.exe', 'C:\\Giochi\\run.bat', 'C:\\Emu\\Dolphin.exe', 'D:\\Wii\\Mario Kart Wii (Europe).rvz', 'C:\\Giochi\\Gioco.lnk', 'C:\\Giochi\\X.url', 'C:\\Programmi\\Target.exe']);
+const files = new Set(['C:\\Games\\CoD\\iw3sp.exe', 'C:\\Games\\run.bat', 'C:\\Emu\\Dolphin.exe', 'D:\\Wii\\Mario Kart Wii (Europe).rvz', 'C:\\Games\\Game.lnk', 'C:\\Games\\X.url', 'C:\\Programs\\Target.exe']);
 const baseDeps = {
   exists: (f) => files.has(f),
   readText: () => '[InternetShortcut]\r\nURL=steam://rungameid/7940\r\n',
-  readShortcut: () => ({ target: 'C:\\Programmi\\Target.exe', args: '-a', cwd: 'C:\\Programmi' })
+  readShortcut: () => ({ target: 'C:\\Programs\\Target.exe', args: '-a', cwd: 'C:\\Programmi' })
 };
 const option = (over) => ({ id: 'o1', label: 'Gioca', type: 'program', path: '', args: '', cwd: '', emulatorId: '', processName: '', runAsAdmin: false, ...over });
 
@@ -22,25 +22,25 @@ test('parseArgs rispetta le virgolette e lascia le barre', () => {
 test('quoteArg protegge spazi e virgolette', () => {
   assert.equal(quoteArg('semplice'), 'semplice');
   assert.equal(quoteArg('con spazio'), '"con spazio"');
-  assert.equal(quoteArg('C:\\Cartella con spazio\\'), '"C:\\Cartella con spazio\\\\"');
+  assert.equal(quoteArg('C:\\Folder with space\\'), '"C:\\Folder with space\\\\"');
   assert.equal(quoteArg('a"b'), '"a\\"b"');
 });
 
-test('programma .exe: avvio diretto nella sua cartella', () => {
-  const plan = buildPlan(option({ path: 'C:\\Giochi\\CoD\\iw3sp.exe', args: '-windowed +set a 1' }), null, baseDeps);
+test('.exe program: direct launch in its own folder', () => {
+  const plan = buildPlan(option({ path: 'C:\\Games\\CoD\\iw3sp.exe', args: '-windowed +set a 1' }), null, baseDeps);
   assert.equal(plan.kind, 'spawn');
-  assert.equal(plan.file, 'C:\\Giochi\\CoD\\iw3sp.exe');
+  assert.equal(plan.file, 'C:\\Games\\CoD\\iw3sp.exe');
   assert.deepEqual(plan.args, ['-windowed', '+set', 'a', '1']);
-  assert.equal(plan.cwd, 'C:\\Giochi\\CoD');
+  assert.equal(plan.cwd, 'C:\\Games\\CoD');
 });
 
-test('script .bat: passa da Windows, non da spawn diretto', () => {
-  const plan = buildPlan(option({ path: 'C:\\Giochi\\run.bat' }), null, baseDeps);
+test('a .bat script goes through Windows, not a direct spawn', () => {
+  const plan = buildPlan(option({ path: 'C:\\Games\\run.bat' }), null, baseDeps);
   assert.equal(plan.kind, 'shell');
-  assert.equal(plan.cwd, 'C:\\Giochi');
+  assert.equal(plan.cwd, 'C:\\Games');
 });
 
-test('Dolphin: il percorso con spazi resta un solo argomento', () => {
+test('Dolphin: a path with spaces stays a single argument', () => {
   const emulator = { name: 'Dolphin', path: 'C:\\Emu\\Dolphin.exe', args: '-b -e "{rom}"' };
   const plan = buildPlan(option({ type: 'emulator', path: 'D:\\Wii\\Mario Kart Wii (Europe).rvz' }), emulator, baseDeps);
   assert.deepEqual(plan.args, ['-b', '-e', 'D:\\Wii\\Mario Kart Wii (Europe).rvz']);
@@ -48,46 +48,46 @@ test('Dolphin: il percorso con spazi resta un solo argomento', () => {
   assert.match(plan.argLine, /^-b -e "D:\\Wii\\Mario Kart Wii \(Europe\)\.rvz"$/);
 });
 
-test('emulatore senza {rom} nel modello: il file viene aggiunto in fondo', () => {
+test('emulator without {rom} in the template: the file is appended at the end', () => {
   const plan = buildPlan(option({ type: 'emulator', path: 'D:\\Wii\\Mario Kart Wii (Europe).rvz' }), { name: 'E', path: 'C:\\Emu\\Dolphin.exe', args: '-b' }, baseDeps);
   assert.deepEqual(plan.args, ['-b', 'D:\\Wii\\Mario Kart Wii (Europe).rvz']);
 });
 
-test('collegamenti: solo schemi sicuri', () => {
+test('links: only safe schemes', () => {
   assert.deepEqual(buildPlan(option({ type: 'link', path: 'steam://rungameid/7940' }), null, baseDeps), { kind: 'url', url: 'steam://rungameid/7940' });
   assert.equal(buildPlan(option({ type: 'link', path: 'com.epicgames.launcher://apps/x?action=launch' }), null, baseDeps).kind, 'url');
   for (const bad of ['file:///C:/Windows/System32/cmd.exe', 'javascript:alert(1)', 'C:\\x.exe', 'search-ms:query=x']) {
-    assert.throws(() => buildPlan(option({ type: 'link', path: bad }), null, baseDeps), /Indirizzo non valido/);
+    assert.throws(() => buildPlan(option({ type: 'link', path: bad }), null, baseDeps), /Invalid address/);
   }
-  assert.deepEqual(buildPlan(option({ path: 'C:\\Giochi\\X.url' }), null, baseDeps), { kind: 'url', url: 'steam://rungameid/7940' });
+  assert.deepEqual(buildPlan(option({ path: 'C:\\Games\\X.url' }), null, baseDeps), { kind: 'url', url: 'steam://rungameid/7940' });
 });
 
-test('collegamento .lnk: usa il programma di destinazione', () => {
-  const plan = buildPlan(option({ path: 'C:\\Giochi\\Gioco.lnk', args: '-b' }), null, baseDeps);
+test('a .lnk shortcut uses the target program', () => {
+  const plan = buildPlan(option({ path: 'C:\\Games\\Game.lnk', args: '-b' }), null, baseDeps);
   assert.equal(plan.kind, 'spawn');
-  assert.equal(plan.file, 'C:\\Programmi\\Target.exe');
+  assert.equal(plan.file, 'C:\\Programs\\Target.exe');
   assert.deepEqual(plan.args, ['-a', '-b']);
 });
 
-test('errori comprensibili per percorsi mancanti', () => {
-  assert.throws(() => buildPlan(option({ path: '' }), null, baseDeps), /Manca il percorso/);
-  assert.throws(() => buildPlan(option({ path: 'C:\\no.exe' }), null, baseDeps), /File non trovato/);
-  assert.throws(() => buildPlan(option({ type: 'emulator', path: 'D:\\Wii\\Mario Kart Wii (Europe).rvz' }), null, baseDeps), /Scegli un emulatore/);
-  assert.throws(() => buildPlan(option({ type: 'emulator', path: 'D:\\Wii\\Mario Kart Wii (Europe).rvz' }), { name: 'Dolphin', path: 'C:\\Manca.exe', args: '' }, baseDeps), /File non trovato/);
+test('readable errors for missing paths', () => {
+  assert.throws(() => buildPlan(option({ path: '' }), null, baseDeps), /path for the program is missing/);
+  assert.throws(() => buildPlan(option({ path: 'C:\\no.exe' }), null, baseDeps), /File not found/);
+  assert.throws(() => buildPlan(option({ type: 'emulator', path: 'D:\\Wii\\Mario Kart Wii (Europe).rvz' }), null, baseDeps), /Choose an emulator/);
+  assert.throws(() => buildPlan(option({ type: 'emulator', path: 'D:\\Wii\\Mario Kart Wii (Europe).rvz' }), { name: 'Dolphin', path: 'C:\\Missing.exe', args: '' }, baseDeps), /File not found/);
 });
 
-test('script PowerShell: apici raddoppiati e codifica corretta', () => {
-  const { file, args } = powershellCommand({ file: "C:\\Giochi\\L'avventura\\x.exe", argLine: '-a "b c"', cwd: 'C:\\Giochi', admin: true });
+test('script PowerShell: doubled quotes and correct encoding', () => {
+  const { file, args } = powershellCommand({ file: "C:\\Games\\Dave's game\\x.exe", argLine: '-a "b c"', cwd: 'C:\\Games', admin: true });
   assert.equal(file, 'powershell.exe');
   const script = Buffer.from(args[args.length - 1], 'base64').toString('utf16le');
-  assert.match(script, /\$info\.FileName = 'C:\\Giochi\\L''avventura\\x\.exe'/);
+  assert.match(script, /\$info\.FileName = 'C:\\Games\\Dave''s game\\x\.exe'/);
   assert.match(script, /\$info\.Arguments = '-a "b c"'/);
   assert.match(script, /\$info\.Verb = 'runas'/);
   const plain = Buffer.from(powershellCommand({ file: 'a', argLine: '', cwd: '', admin: false }).args.at(-1), 'base64').toString('utf16le');
   assert.doesNotMatch(plain, /runas/);
 });
 
-test('elenco processi di tasklist', () => {
+test('tasklist process list', () => {
   const set = parseTaskList('"System Idle Process","0","Services","0","8 K"\r\n"iw3mp.exe","1234","Console","1","300.000 K"\r\n');
   assert.ok(set.has('iw3mp.exe'));
   assert.equal(set.size, 2);
@@ -118,9 +118,9 @@ function harness(over = {}) {
   return { launcher, log, children, tick: (ms) => { clock += ms; }, wait: (ms = 40) => new Promise((r) => setTimeout(r, ms)) };
 }
 
-test('tempo di gioco: dalla partenza alla chiusura del processo', async () => {
+test('play time: from start to process exit', async () => {
   const { launcher, log, children, tick } = harness();
-  await launcher.launch('g1', option({ path: 'C:\\Giochi\\CoD\\iw3sp.exe' }), null);
+  await launcher.launch('g1', option({ path: 'C:\\Games\\CoD\\iw3sp.exe' }), null);
   assert.deepEqual(launcher.running(), ['g1']);
   assert.equal(log.spawns[0].opts.detached, true);
   tick(90_000);
@@ -129,35 +129,35 @@ test('tempo di gioco: dalla partenza alla chiusura del processo', async () => {
   assert.deepEqual(launcher.running(), []);
 });
 
-test('un gioco già avviato non parte due volte', async () => {
+test('a game that is already running does not start twice', async () => {
   const { launcher } = harness();
-  await launcher.launch('g1', option({ path: 'C:\\Giochi\\CoD\\iw3sp.exe' }), null);
-  await assert.rejects(launcher.launch('g1', option({ path: 'C:\\Giochi\\CoD\\iw3sp.exe' }), null), /già in esecuzione/);
+  await launcher.launch('g1', option({ path: 'C:\\Games\\CoD\\iw3sp.exe' }), null);
+  await assert.rejects(launcher.launch('g1', option({ path: 'C:\\Games\\CoD\\iw3sp.exe' }), null), /already running/);
 });
 
-test('programma che richiede amministratore: ripiego via PowerShell', async () => {
+test('program that needs administrator: PowerShell fallback', async () => {
   const { launcher, log } = harness({ spawnFails: (file) => file.endsWith('iw3sp.exe') });
-  await launcher.launch('g1', option({ path: 'C:\\Giochi\\CoD\\iw3sp.exe' }), null);
+  await launcher.launch('g1', option({ path: 'C:\\Games\\CoD\\iw3sp.exe' }), null);
   assert.equal(log.spawns.length, 2);
   assert.equal(log.spawns[1].file, 'powershell.exe');
   assert.equal(log.spawns[1].opts.windowsHide, true);
 });
 
-test('errore di avvio: messaggio chiaro e nessuna sessione rimasta appesa', async () => {
+test('launch error: clear message and no session left hanging', async () => {
   const { launcher } = harness({ spawnFails: () => true });
-  await assert.rejects(launcher.launch('g1', option({ path: 'C:\\Giochi\\CoD\\iw3sp.exe', runAsAdmin: false }), null), /Avvio non riuscito/);
+  await assert.rejects(launcher.launch('g1', option({ path: 'C:\\Games\\CoD\\iw3sp.exe', runAsAdmin: false }), null), /Launch failed/);
   assert.deepEqual(launcher.running(), []);
 });
 
 test('UAC annullato (codice 90): segnalato, nessun tempo aggiunto', async () => {
   const { launcher, log, children } = harness();
-  await launcher.launch('g1', option({ path: 'C:\\Giochi\\CoD\\iw3sp.exe', runAsAdmin: true }), null);
+  await launcher.launch('g1', option({ path: 'C:\\Games\\CoD\\iw3sp.exe', runAsAdmin: true }), null);
   children[0].emit('exit', 90);
   assert.equal(log.errors.length, 1);
   assert.equal(log.ended[0].seconds, 0);
 });
 
-test('launcher esterno: il tempo si conta seguendo il processo indicato', async () => {
+test('external launcher: time is counted by following the given process', async () => {
   let running = false;
   const { launcher, log, wait, tick } = harness({ processes: () => new Set(running ? ['iw3mp.exe'] : []) });
   await launcher.launch('g1', option({ type: 'link', path: 'steam://rungameid/7940', processName: 'iw3mp' }), null);
@@ -169,7 +169,7 @@ test('launcher esterno: il tempo si conta seguendo il processo indicato', async 
   assert.equal(log.ended[0].seconds, 600);
 });
 
-test('processo che non compare mai: la sessione termina con un avviso', async () => {
+test('process that never appears: the session ends with a warning', async () => {
   const { launcher, log, wait, tick } = harness();
   await launcher.launch('g1', option({ type: 'link', path: 'steam://rungameid/1', processName: 'mai.exe' }), null);
   tick(500); await wait(40);
@@ -185,14 +185,14 @@ test('collegamento senza processo: si apre e basta', async () => {
   assert.deepEqual(launcher.running(), []);
 });
 
-test('stopTracking conta il tempo trascorso fino a quel momento', async () => {
+test('stopTracking counts the time elapsed up to that moment', async () => {
   const { launcher, log, tick } = harness();
-  await launcher.launch('g1', option({ path: 'C:\\Giochi\\CoD\\iw3sp.exe' }), null);
+  await launcher.launch('g1', option({ path: 'C:\\Games\\CoD\\iw3sp.exe' }), null);
   tick(120_000);
   launcher.stopTracking('g1');
   assert.equal(log.ended[0].seconds, 120);
   launcher.stopTracking('g1');
-  assert.equal(log.ended.length, 1, 'una sola volta');
+  assert.equal(log.ended.length, 1, 'only once');
 });
 
 test('emulatore indicato come script .bat: passa da Windows', () => {
@@ -202,11 +202,11 @@ test('emulatore indicato come script .bat: passa da Windows', () => {
   assert.equal(plan.argLine, '-b -e "D:\\Wii\\Mario Kart Wii (Europe).rvz"');
 });
 
-test('elenco processi sempre in errore: la sessione non resta appesa', async () => {
+test('process list always failing: the session does not hang', async () => {
   const { launcher, log, wait, tick } = harness({ processes: () => { throw new Error('tasklist bloccato'); } });
-  await launcher.launch('g1', option({ type: 'link', path: 'steam://rungameid/1', processName: 'gioco.exe' }), null);
+  await launcher.launch('g1', option({ type: 'link', path: 'steam://rungameid/1', processName: 'game.exe' }), null);
   tick(500); await wait(40);
   assert.equal(log.ended.length, 1);
-  assert.match(log.ended[0].note, /elenco dei processi/);
+  assert.match(log.ended[0].note, /process list/);
   assert.deepEqual(launcher.running(), []);
 });

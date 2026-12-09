@@ -1,4 +1,4 @@
-// Costruzione sicura del DOM: il testo arriva sempre come testo, mai come HTML.
+// Safe DOM building: text always goes in as text, never as HTML.
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
   for (const [key, value] of Object.entries(props || {})) {

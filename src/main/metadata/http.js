@@ -1,7 +1,7 @@
 'use strict';
 
-// I siti di Wikimedia richiedono un User-Agent che identifichi il programma.
-const USER_AGENT = 'Ludoteca/1.0 (launcher personale di giochi) Electron';
+// Wikimedia sites require a User-Agent that identifies the program.
+const USER_AGENT = 'Cartridge/1.0 (personal game launcher) Electron';
 
 function createHttp(fetchImpl, { timeout = 15000 } = {}) {
   async function request(url) {

@@ -9,7 +9,7 @@ const MAX_BYTES = 20 * 1024 * 1024;
 
 function createImages(imagesDir, request) {
   const gameDir = (gameId) => {
-    if (!/^[a-z0-9-]+$/i.test(gameId)) throw new Error('Gioco non valido');
+    if (!/^[a-z0-9-]+$/i.test(gameId)) throw new Error('Invalid game');
     return path.join(imagesDir, gameId);
   };
 
@@ -30,9 +30,9 @@ function createImages(imagesDir, request) {
   }
 
   return {
-    // Prova gli indirizzi in ordine e salva la prima immagine valida.
+    // Tries the addresses in order and saves the first valid image.
     async download(gameId, kind, urls) {
-      gameDir(gameId); // controlla subito l'identificativo
+      gameDir(gameId); // check the identifier right away
       for (const url of (urls || []).slice(0, 40)) {
         if (!/^https:\/\//i.test(url)) continue;
         let type;
@@ -43,10 +43,10 @@ function createImages(imagesDir, request) {
           if (!TYPES[type]) continue;
           buffer = Buffer.from(await response.arrayBuffer());
         } catch {
-          continue; // indirizzo non disponibile: si prova il successivo
+          continue; // address unavailable: try the next one
         }
         if (!buffer.length || buffer.length > MAX_BYTES) continue;
-        // Un errore di scrittura (disco pieno, permessi) non va nascosto.
+        // A write error (disk full, permissions) must not be hidden.
         return save(gameId, kind, TYPES[type], buffer);
       }
       return '';
@@ -54,8 +54,8 @@ function createImages(imagesDir, request) {
 
     copyLocal(gameId, kind, source) {
       const extension = path.extname(source).slice(1).toLowerCase();
-      if (!LOCAL_EXTENSIONS.includes(extension)) throw new Error('Scegli un file immagine (jpg, png, webp, gif)');
-      if (fs.statSync(source).size > MAX_BYTES) throw new Error('Immagine troppo grande (massimo 20 MB)');
+      if (!LOCAL_EXTENSIONS.includes(extension)) throw new Error('Choose an image file (jpg, png, webp, gif)');
+      if (fs.statSync(source).size > MAX_BYTES) throw new Error('Image too large (20 MB maximum)');
       return save(gameId, kind, extension, fs.readFileSync(source));
     },
 

@@ -1,11 +1,11 @@
 'use strict';
 
-// Indirizzi pubblici dello Steam Store: non richiedono chiavi, ma non sono documentati da Valve.
+// Public Steam Store endpoints: no keys needed, but not documented by Valve.
 const SEARCH_URL = 'https://store.steampowered.com/api/storesearch/';
 const DETAILS_URL = 'https://store.steampowered.com/api/appdetails';
 const ASSETS = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps';
 
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—', hellip: '…', egrave: 'è', agrave: 'à', ograve: 'ò', ugrave: 'ù', igrave: 'ì', eacute: 'é', trade: '™', reg: '®', copy: '©' };
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—', hellip: '…', eacute: 'é', trade: '™', reg: '®', copy: '©' };
 
 function htmlToText(html) {
   return String(html || '')
@@ -27,7 +27,7 @@ function htmlToText(html) {
 function createSteam(http) {
   return {
     async search(term) {
-      const data = await http.json(SEARCH_URL, { term, l: 'italian', cc: 'IT' });
+      const data = await http.json(SEARCH_URL, { term, l: 'english', cc: 'US' });
       return (data.items || [])
         .filter((item) => !item.type || item.type === 'app')
         .map((item) => ({
@@ -42,10 +42,10 @@ function createSteam(http) {
     },
 
     async details(appId) {
-      if (!/^\d+$/.test(String(appId))) throw new Error('Codice Steam non valido');
-      const json = await http.json(DETAILS_URL, { appids: appId, l: 'italian', cc: 'it' });
+      if (!/^\d+$/.test(String(appId))) throw new Error('Invalid Steam ID');
+      const json = await http.json(DETAILS_URL, { appids: appId, l: 'english', cc: 'us' });
       const entry = json && json[appId];
-      if (!entry || !entry.success) throw new Error('Scheda non disponibile sullo Steam Store');
+      if (!entry || !entry.success) throw new Error('Page not available on the Steam Store');
       const d = entry.data;
       const genres = (d.genres || []).map((g) => g.description);
       const base = `${ASSETS}/${appId}`;
@@ -60,7 +60,7 @@ function createSteam(http) {
         categoryIds: (d.categories || []).map((c) => c.id),
         screenshots: (d.screenshots || []).slice(0, 8).map((s) => ({ thumb: s.path_thumbnail, full: s.path_full })),
         covers: [`${base}/library_600x900_2x.jpg`, `${base}/library_600x900.jpg`],
-        // Ripiego orizzontale, usato solo se non esiste nessuna copertina verticale.
+        // Wide fallback, used only if no vertical cover exists.
         wideCovers: [d.header_image].filter(Boolean),
         heroes: [`${base}/library_hero.jpg`, d.background_raw, d.screenshots?.[0]?.path_full].filter(Boolean),
         logos: [`${base}/logo.png`],

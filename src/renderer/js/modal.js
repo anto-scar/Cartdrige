@@ -8,12 +8,12 @@ document.addEventListener('keydown', (event) => {
   if (!top.locked) top.close();
 });
 
-// Apre una finestra. "build" riceve { body, footer, close, lock } e la riempie.
+// Opens a dialog. "build" receives { body, footer, close, lock } and fills it.
 export function openModal({ title, size = 'md', build }) {
   const state = { locked: false };
   const body = h('div', { class: 'modal-body' });
   const footer = h('div', { class: 'modal-footer' });
-  const closeButton = h('button', { class: 'icon-btn', title: 'Chiudi', 'aria-label': 'Chiudi' }, icon('close', 16));
+  const closeButton = h('button', { class: 'icon-btn', title: 'Close', 'aria-label': 'Close' }, icon('close', 16));
   const titleEl = h('h2', {}, title);
   const root = h('div', { class: 'modal-backdrop' },
     h('div', { class: `modal ${size}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
@@ -23,7 +23,7 @@ export function openModal({ title, size = 'md', build }) {
   const api = {
     body, footer,
     setTitle: (text) => { titleEl.textContent = text; },
-    // Durante un'operazione lunga la finestra non si chiude per sbaglio.
+    // During a long operation the dialog cannot be closed by accident.
     lock(value) { state.locked = value; closeButton.disabled = value; },
     get locked() { return state.locked; },
     close() {
@@ -44,7 +44,7 @@ export function openModal({ title, size = 'md', build }) {
   return api;
 }
 
-export function confirmDialog(message, { okLabel = 'Conferma', danger = false, title = 'Conferma' } = {}) {
+export function confirmDialog(message, { okLabel = 'Confirm', danger = false, title = 'Confirm' } = {}) {
   return new Promise((resolve) => {
     let answered = false;
     const modal = openModal({
@@ -52,7 +52,7 @@ export function confirmDialog(message, { okLabel = 'Conferma', danger = false, t
       build({ body, footer, close }) {
         body.append(h('p', { class: 'confirm-text' }, message));
         footer.append(
-          h('button', { class: 'btn', onClick: () => { answered = true; resolve(false); close(); } }, 'Annulla'),
+          h('button', { class: 'btn', onClick: () => { answered = true; resolve(false); close(); } }, 'Cancel'),
           h('button', { class: `btn ${danger ? 'danger' : 'primary'}`, onClick: () => { answered = true; resolve(true); close(); } }, okLabel)
         );
       }
@@ -67,7 +67,7 @@ export function toast(message, kind = 'info', ms = 5000) {
   setTimeout(() => el.remove(), kind === 'error' ? Math.max(ms, 8000) : ms);
 }
 
-// Menu contestuale posizionato sul punto del clic.
+// Context menu placed at the click position.
 export function contextMenu(event, items) {
   event.preventDefault();
   document.querySelector('.context-menu')?.remove();

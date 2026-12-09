@@ -5,7 +5,7 @@ import { filterGames, pickGames } from '../picker.mjs';
 import { play } from './game.js';
 import { formatLastPlayed, formatPlaytime } from '../format.js';
 
-// Resta in memoria mentre l'app è aperta: tornando alla pagina si ritrovano filtri ed estrazione.
+// Kept in memory while the app is open: coming back to the page restores filters and picks.
 const memory = {
   filters: { tags: [], match: 'any', platforms: [], excludeRecentDays: 0, onlyLaunchable: true },
   picks: [null, null, null],
@@ -19,7 +19,7 @@ export function renderRandom() {
   const { filters } = memory;
   const pool = filterGames(app.data.games, filters);
   const platforms = [...new Set(app.data.games.map((g) => g.platform))];
-  // Chi non esiste più (eliminato, o non più valido) esce dalla tavola.
+  // Games that no longer exist (deleted or invalid) drop off the table.
   memory.picks = memory.picks.map((id) => (id && app.data.games.some((g) => g.id === id) ? id : null));
   memory.locked = memory.locked.map((id) => (id && memory.picks.includes(id) ? id : null));
 
@@ -34,24 +34,24 @@ export function renderRandom() {
   const enough = pool.length >= 1;
 
   return h('div', { class: 'page random-page' },
-    h('h1', {}, 'Cosa gioco?'),
-    h('p', { class: 'lead' }, 'Tre giochi a caso dalla tua libreria. Filtra per tipo, blocca quelli che ti piacciono e ritira gli altri.'),
+    h('h1', {}, 'What to play?'),
+    h('p', { class: 'lead' }, 'Three random games from your library. Filter by type, lock the ones you like and re-roll the rest.'),
     h('section', { class: 'filters' },
-      h('div', { class: 'filter-group' }, h('span', { class: 'field-label' }, 'Modalità'),
+      h('div', { class: 'filter-group' }, h('span', { class: 'field-label' }, 'Mode'),
         h('div', { class: 'chips' }, app.data.constants.tags.map((t) => chip(t.label, filters.tags.includes(t.id), () => { filters.tags = toggle(filters.tags, t.id); notify(); }))),
         filters.tags.length > 1 && h('div', { class: 'segmented' },
-          h('button', { class: filters.match === 'any' ? 'on' : '', onClick: () => { filters.match = 'any'; notify(); } }, 'Basta una'),
-          h('button', { class: filters.match === 'all' ? 'on' : '', onClick: () => { filters.match = 'all'; notify(); } }, 'Tutte'))),
-      platforms.length > 1 && h('div', { class: 'filter-group' }, h('span', { class: 'field-label' }, 'Piattaforma'),
+          h('button', { class: filters.match === 'any' ? 'on' : '', onClick: () => { filters.match = 'any'; notify(); } }, 'Any'),
+          h('button', { class: filters.match === 'all' ? 'on' : '', onClick: () => { filters.match = 'all'; notify(); } }, 'All'))),
+      platforms.length > 1 && h('div', { class: 'filter-group' }, h('span', { class: 'field-label' }, 'Platform'),
         h('div', { class: 'chips' }, platforms.map((p) => chip(platformLabel(p), filters.platforms.includes(p), () => { filters.platforms = toggle(filters.platforms, p); notify(); })))),
       h('div', { class: 'filter-group' },
-        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: filters.excludeRecentDays > 0, onChange: (e) => { filters.excludeRecentDays = e.target.checked ? 7 : 0; notify(); } }), 'Escludi quelli giocati negli ultimi 7 giorni'),
-        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: filters.onlyLaunchable, onChange: (e) => { filters.onlyLaunchable = e.target.checked; notify(); } }), 'Solo giochi con l’avvio impostato'))),
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: filters.excludeRecentDays > 0, onChange: (e) => { filters.excludeRecentDays = e.target.checked ? 7 : 0; notify(); } }), 'Exclude games played in the last 7 days'),
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: filters.onlyLaunchable, onChange: (e) => { filters.onlyLaunchable = e.target.checked; notify(); } }), 'Only games with a launch set up'))),
     h('div', { class: 'draw-bar' },
-      h('button', { class: 'btn primary big', disabled: !enough, onClick: draw }, icon('dice', 18), memory.drawn ? 'Ritira' : 'Estrai 3 giochi'),
-      h('span', { class: 'muted' }, enough ? `${pool.length} ${pool.length === 1 ? 'gioco corrisponde' : 'giochi corrispondono'} ai filtri` : 'Nessun gioco corrisponde ai filtri')),
-    pool.length > 0 && pool.length < 3 && h('p', { class: 'note' }, 'Con questi filtri ci sono meno di tre giochi: ne estraggo quanti ce ne sono.'),
-    !app.data.games.length && h('p', { class: 'note' }, 'Aggiungi qualche gioco alla libreria per poter estrarre.'),
+      h('button', { class: 'btn primary big', disabled: !enough, onClick: draw }, icon('dice', 18), memory.drawn ? 'Re-roll' : 'Pick 3 games'),
+      h('span', { class: 'muted' }, enough ? `${pool.length} ${pool.length === 1 ? 'game matches' : 'games match'} the filters` : 'No games match the filters')),
+    pool.length > 0 && pool.length < 3 && h('p', { class: 'note' }, 'Fewer than three games match these filters: I will pick as many as there are.'),
+    !app.data.games.length && h('p', { class: 'note' }, 'Add some games to the library to start picking.'),
     h('div', { class: 'slots' }, slots));
 }
 
@@ -60,14 +60,14 @@ function slot(id, index, draw) {
   if (!game) return h('div', { class: 'slot empty' }, h('span', { class: 'slot-hint' }, memory.drawn ? '—' : '?'));
   const locked = memory.locked[index] === id;
   return h('div', { class: `slot ${locked ? 'locked' : ''}` },
-    h('button', { class: 'slot-cover', onClick: () => navigate({ name: 'game', id }), 'aria-label': `Apri ${game.title}` }, cover(game)),
+    h('button', { class: 'slot-cover', onClick: () => navigate({ name: 'game', id }), 'aria-label': `Open ${game.title}` }, cover(game)),
     h('h3', {}, game.title),
     h('div', { class: 'chips' }, [platformLabel(game.platform), ...game.tags.map(tagLabel)].map((t) => h('span', { class: 'chip' }, t))),
-    h('small', { class: 'muted' }, `Ultimo avvio: ${formatLastPlayed(game.lastPlayed)} · ${formatPlaytime(game.playSeconds)}`),
+    h('small', { class: 'muted' }, `Last played: ${formatLastPlayed(game.lastPlayed)} · ${formatPlaytime(game.playSeconds)}`),
     h('div', { class: 'row-actions' },
       game.launch.length
-        ? h('button', { class: 'btn play-btn', onClick: () => play(game, game.launch[0].id) }, icon('play', 14), 'Gioca')
-        : h('button', { class: 'btn', onClick: () => navigate({ name: 'game', id }) }, 'Imposta avvio'),
-      h('button', { class: `btn ${locked ? 'primary' : ''}`, 'aria-pressed': String(locked), title: locked ? 'Sblocca' : 'Tieni questo gioco al prossimo ritiro',
-        onClick: () => { memory.locked[index] = locked ? null : id; notify(); } }, icon(locked ? 'lock' : 'unlock', 14), locked ? 'Bloccato' : 'Blocca')));
+        ? h('button', { class: 'btn play-btn', onClick: () => play(game, game.launch[0].id) }, icon('play', 14), 'Play')
+        : h('button', { class: 'btn', onClick: () => navigate({ name: 'game', id }) }, 'Set up launch'),
+      h('button', { class: `btn ${locked ? 'primary' : ''}`, 'aria-pressed': String(locked), title: locked ? 'Unlock' : 'Keep this game on the next re-roll',
+        onClick: () => { memory.locked[index] = locked ? null : id; notify(); } }, icon(locked ? 'lock' : 'unlock', 14), locked ? 'Locked' : 'Lock')));
 }

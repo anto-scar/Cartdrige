@@ -16,8 +16,8 @@ export async function play(game, optionId) {
 export function renderGame(id) {
   const game = findGame(id);
   if (!game) {
-    return h('div', { class: 'empty-state' }, h('h2', {}, 'Gioco non trovato'),
-      h('button', { class: 'btn primary', onClick: () => navigate({ name: 'library' }) }, 'Torna alla libreria'));
+    return h('div', { class: 'empty-state' }, h('h2', {}, 'Game not found'),
+      h('button', { class: 'btn primary', onClick: () => navigate({ name: 'library' }) }, 'Back to library'));
   }
   const running = isRunning(game.id);
   const hero = h('div', { class: 'hero' });
@@ -37,12 +37,12 @@ function actionBar(game, running) {
   const [first, ...others] = game.launch;
   let playControl;
   if (!first) {
-    playControl = h('button', { class: 'play setup', onClick: () => openEditGame(game.id) }, icon('gear', 18), 'CONFIGURA AVVIO');
+    playControl = h('button', { class: 'play setup', onClick: () => openEditGame(game.id) }, icon('gear', 18), 'SET UP LAUNCH');
   } else if (running) {
-    playControl = h('button', { class: 'play running', onClick: () => call('stopTracking', { id: game.id }).catch((e) => toast(e.message, 'error')), title: 'Smetti di contare il tempo di gioco' }, 'IN ESECUZIONE');
+    playControl = h('button', { class: 'play running', onClick: () => call('stopTracking', { id: game.id }).catch((e) => toast(e.message, 'error')), title: 'Stop tracking play time' }, 'RUNNING');
   } else {
     const main = h('button', { class: 'play-main', onClick: () => play(game, first.id) }, icon('play', 18), first.label.toUpperCase());
-    const more = others.length > 0 && h('button', { class: 'play-more', 'aria-label': 'Altre opzioni di avvio', onClick: (e) => {
+    const more = others.length > 0 && h('button', { class: 'play-more', 'aria-label': 'More launch options', onClick: (e) => {
       const box = e.currentTarget.getBoundingClientRect();
       contextMenu({ preventDefault() {}, clientX: box.left, clientY: box.bottom + 4 }, others.map((o) => ({ label: o.label, run: () => play(game, o.id) })));
     } }, icon('chevron', 16));
@@ -51,13 +51,13 @@ function actionBar(game, running) {
 
   return h('div', { class: 'action-bar' },
     playControl,
-    stat('ULTIMO AVVIO', formatLastPlayed(game.lastPlayed)),
-    stat('TEMPO DI GIOCO', formatPlaytime(game.playSeconds)),
-    stat('PIATTAFORMA', platformLabel(game.platform)),
+    stat('LAST PLAYED', formatLastPlayed(game.lastPlayed)),
+    stat('PLAY TIME', formatPlaytime(game.playSeconds)),
+    stat('PLATFORM', platformLabel(game.platform)),
     h('span', { class: 'spacer' }),
-    h('button', { class: `icon-btn big ${game.favorite ? 'on' : ''}`, title: game.favorite ? 'Togli dai preferiti' : 'Aggiungi ai preferiti', 'aria-pressed': String(game.favorite),
+    h('button', { class: `icon-btn big ${game.favorite ? 'on' : ''}`, title: game.favorite ? 'Remove from favorites' : 'Add to favorites', 'aria-pressed': String(game.favorite),
       onClick: () => call('updateGame', { id: game.id, patch: { favorite: !game.favorite } }).catch((e) => toast(e.message, 'error')) }, icon('heart', 20)),
-    h('button', { class: 'icon-btn big', title: 'Modifica', onClick: () => openEditGame(game.id) }, icon('gear', 20)));
+    h('button', { class: 'icon-btn big', title: 'Edit', onClick: () => openEditGame(game.id) }, icon('gear', 20)));
 }
 
 const stat = (label, value) => h('div', { class: 'stat' }, h('span', { class: 'stat-label' }, label), h('span', { class: 'stat-value' }, value));
@@ -65,60 +65,60 @@ const stat = (label, value) => h('div', { class: 'stat' }, h('span', { class: 's
 function mainColumn(game) {
   const { info } = game;
   const blocks = [];
-  blocks.push(h('section', { class: 'block' }, h('h3', {}, 'Informazioni'),
+  blocks.push(h('section', { class: 'block' }, h('h3', {}, 'About'),
     info.description
       ? h('p', { class: 'description' }, info.description)
-      : h('p', { class: 'muted' }, 'Nessuna descrizione. Usa “Modifica → Info online” per cercarla.')));
-  if (info.about && info.about !== info.description) blocks.push(expandable('Approfondimento', info.about));
+      : h('p', { class: 'muted' }, 'No description. Use “Edit → Online info” to look for one.')));
+  if (info.about && info.about !== info.description) blocks.push(expandable('More details', info.about));
   if (info.screenshots.length) {
-    blocks.push(h('section', { class: 'block' }, h('h3', {}, 'Immagini'),
+    blocks.push(h('section', { class: 'block' }, h('h3', {}, 'Screenshots'),
       h('div', { class: 'shots' }, info.screenshots.map((s) =>
-        h('button', { class: 'shot', onClick: () => lightbox(s.full), 'aria-label': 'Ingrandisci immagine' }, h('img', { src: s.thumb, alt: '', loading: 'lazy' }))))));
+        h('button', { class: 'shot', onClick: () => lightbox(s.full), 'aria-label': 'Enlarge image' }, h('img', { src: s.thumb, alt: '', loading: 'lazy' }))))));
   }
   return h('div', { class: 'main-col' }, blocks);
 }
 
 function expandable(title, text) {
   const body = h('p', { class: 'description clamp' }, text);
-  const toggle = h('button', { class: 'link', onClick: () => { const open = body.classList.toggle('clamp'); toggle.textContent = open ? 'Mostra tutto' : 'Mostra meno'; } }, 'Mostra tutto');
+  const toggle = h('button', { class: 'link', onClick: () => { const open = body.classList.toggle('clamp'); toggle.textContent = open ? 'Show all' : 'Show less'; } }, 'Show all');
   return h('section', { class: 'block' }, h('h3', {}, title), body, toggle);
 }
 
 function lightbox(src) {
-  openModal({ title: 'Immagine', size: 'xl', build({ body, footer, close }) {
+  openModal({ title: 'Image', size: 'xl', build({ body, footer, close }) {
     body.append(h('img', { class: 'lightbox', src, alt: '' }));
-    footer.append(h('button', { class: 'btn', onClick: close }, 'Chiudi'));
+    footer.append(h('button', { class: 'btn', onClick: close }, 'Close'));
   } });
 }
 
 function sideColumn(game) {
   const { info } = game;
   const rows = [
-    ['Sviluppatore', info.developers.join(', ')],
-    ['Editore', info.publishers.join(', ')],
-    ['Uscita', info.releaseDate],
-    ['Genere', info.genres.join(', ')]
+    ['Developer', info.developers.join(', ')],
+    ['Publisher', info.publishers.join(', ')],
+    ['Release', info.releaseDate],
+    ['Genre', info.genres.join(', ')]
   ].filter(([, v]) => v);
 
   const modes = h('div', { class: 'chips editable' }, app.data.constants.tags.map((t) => {
     const on = game.tags.includes(t.id);
-    return h('button', { class: `chip tag-${t.id} ${on ? 'on' : 'off'}`, 'aria-pressed': String(on), title: on ? 'Clicca per togliere' : 'Clicca per aggiungere',
+    return h('button', { class: `chip tag-${t.id} ${on ? 'on' : 'off'}`, 'aria-pressed': String(on), title: on ? 'Click to remove' : 'Click to add',
       onClick: () => call('updateGame', { id: game.id, patch: { tags: on ? game.tags.filter((x) => x !== t.id) : [...game.tags, t.id], tagsManual: true } }).catch((e) => toast(e.message, 'error')) }, t.label);
   }));
 
-  const launch = h('section', { class: 'side-card' }, h('h4', {}, 'AVVIO'),
+  const launch = h('section', { class: 'side-card' }, h('h4', {}, 'LAUNCH'),
     game.launch.length
       ? game.launch.map((o) => h('div', { class: 'launch-row' },
         h('div', { class: 'launch-text' }, h('strong', {}, o.label), h('small', { title: o.path }, o.path || '—')),
-        h('button', { class: 'icon-btn', title: 'Mostra nella cartella', disabled: o.type === 'link' || !o.path, onClick: () => call('showInFolder', { id: game.id, optionId: o.id }).catch((e) => toast(e.message, 'error')) }, icon('folder', 16))))
-      : h('p', { class: 'muted' }, 'Nessun percorso impostato.'));
+        h('button', { class: 'icon-btn', title: 'Show in folder', disabled: o.type === 'link' || !o.path, onClick: () => call('showInFolder', { id: game.id, optionId: o.id }).catch((e) => toast(e.message, 'error')) }, icon('folder', 16))))
+      : h('p', { class: 'muted' }, 'No path set.'));
 
   return h('aside', { class: 'side-col' },
-    rows.length > 0 && h('section', { class: 'side-card' }, h('h4', {}, 'DETTAGLI'), rows.map(([k, v]) => h('div', { class: 'detail' }, h('span', {}, k), h('span', {}, v)))),
-    h('section', { class: 'side-card' }, h('h4', {}, 'MODALITÀ'), modes, h('p', { class: 'hint' }, 'Usate dall’estrazione casuale. Cliccale per correggerle.')),
+    rows.length > 0 && h('section', { class: 'side-card' }, h('h4', {}, 'DETAILS'), rows.map(([k, v]) => h('div', { class: 'detail' }, h('span', {}, k), h('span', {}, v)))),
+    h('section', { class: 'side-card' }, h('h4', {}, 'MODES'), modes, h('p', { class: 'hint' }, 'Used by the random picker. Click to correct them.')),
     launch,
-    game.collections.length > 0 && h('section', { class: 'side-card' }, h('h4', {}, 'RACCOLTE'), tagChipsPlain(game.collections)),
-    info.sources.length > 0 && h('section', { class: 'side-card' }, h('h4', {}, 'FONTI'),
+    game.collections.length > 0 && h('section', { class: 'side-card' }, h('h4', {}, 'COLLECTIONS'), tagChipsPlain(game.collections)),
+    info.sources.length > 0 && h('section', { class: 'side-card' }, h('h4', {}, 'SOURCES'),
       info.sources.map((s) => h('button', { class: 'link block-link', onClick: () => call('openWeb', { url: s.url }).catch((e) => toast(e.message, 'error')) }, `${s.name} ↗`))));
 }
 

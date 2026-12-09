@@ -31,14 +31,14 @@ test('intestazione disco: ISO Wii, ISO GameCube, WBFS, RVZ', () => {
   assert.equal(readDiscHeader(write('a.txt', disc())), null);
 });
 
-test('pulizia dei nomi dei file ROM', () => {
+test('cleaning ROM file names', () => {
   assert.equal(cleanRomName('Legend of Zelda, The - Twilight Princess (Europe) (En,Fr,De) [RZDP01]'), 'The Legend of Zelda - Twilight Princess');
   assert.equal(cleanRomName('Super_Mario_Galaxy_2'), 'Super Mario Galaxy 2');
   assert.equal(cleanRomName('Mario Kart Wii [RMCP01]'), 'Mario Kart Wii');
   assert.equal(cleanRomName('Luigi_s_Mansion'), "Luigi's Mansion");
 });
 
-test('scansione cartella: console riconosciuta dal disco, struttura WBFS e già noti', () => {
+test('folder scan: console recognized from the disc, WBFS layout and already known', () => {
   const dir = tempDir();
   fs.mkdirSync(path.join(dir, 'wbfs', 'Super Mario Galaxy [RMGP01]'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'mk.iso'), disc());
@@ -52,10 +52,10 @@ test('scansione cartella: console riconosciuta dal disco, struttura WBFS e già 
   assert.equal(byTitle.mk.platform, 'wii');
   assert.equal(byTitle.prime.platform, 'gamecube');
   assert.equal(byTitle['Super Mario Galaxy'].discId, 'RMGP01');
-  assert.throws(() => scanRoms(path.join(dir, 'non-esiste'), emulator), /Cartella non trovata/);
+  assert.throws(() => scanRoms(path.join(dir, 'does-not-exist'), emulator), /Folder not found/);
 });
 
-test('libreria: salvataggio, ricaricamento e pulizia dei dati', () => {
+test('library: saving, reloading and data cleanup', () => {
   const dir = tempDir();
   const store = createStore(dir);
   const game = store.addGame({ title: '  Mario  ', platform: 'wii', tags: ['multi', 'boh'], launch: [{ path: '"C:\\a b\\g.exe"', type: 'program' }], playSeconds: -5 });
@@ -80,30 +80,30 @@ test('dati ostili: id con percorsi, immagini fuori cartella, tipi sbagliati', ()
   assert.deepEqual(game.info.sources, []);
 });
 
-test('libreria danneggiata: si recupera la copia e il file rovinato viene conservato', () => {
+test('damaged library: the copy is recovered and the damaged file is kept', () => {
   const dir = tempDir();
   const first = createStore(dir);
   first.addGame({ title: 'Uno' });
   first.addGame({ title: 'Due' });
-  fs.writeFileSync(path.join(dir, 'library.json'), '{ non json');
+  fs.writeFileSync(path.join(dir, 'library.json'), '{ not json');
   const store = createStore(dir);
-  assert.match(store.warning, /recuperata/);
-  assert.equal(store.data.games.length, 1, 'la copia .bak è quella precedente all’ultimo salvataggio');
-  assert.ok(fs.readdirSync(dir).some((f) => f.startsWith('library.danneggiata-')));
+  assert.match(store.warning, /recovered/);
+  assert.equal(store.data.games.length, 1, 'the .bak copy is the one before the last save');
+  assert.ok(fs.readdirSync(dir).some((f) => f.startsWith('library.damaged-')));
   fs.writeFileSync(path.join(dir, 'library.json'), 'rotto');
   fs.writeFileSync(path.join(dir, 'library.json.bak'), 'rotto');
   const empty = createStore(dir);
-  assert.match(empty.warning, /non è stato possibile/);
+  assert.match(empty.warning, /could not be recovered/);
   assert.equal(empty.data.games.length, 0);
 });
 
-test('modifica e rimozione di un gioco', () => {
+test('editing and removing a game', () => {
   const store = createStore(tempDir());
   const { id } = store.addGame({ title: 'A' });
   assert.equal(store.patchGame(id, { favorite: true, id: 'altro' }).id, id);
   assert.equal(store.find(id).favorite, true);
   store.removeGame(id);
-  assert.throws(() => store.find(id), /non trovato/);
+  assert.throws(() => store.find(id), /not found/);
 });
 
 test('backup: esportazione e ripristino con le copertine', () => {
@@ -124,10 +124,10 @@ test('backup: esportazione e ripristino con le copertine', () => {
   assert.equal(other.importBackup(backup), 1);
   assert.equal(other.data.games[0].title, 'Con copertina');
   assert.ok(fs.existsSync(path.join(other.imagesDir, saved)));
-  assert.throws(() => other.importBackup(tempDir()), /non c’è un backup/);
+  assert.throws(() => other.importBackup(tempDir()), /no Cartridge backup/);
 });
 
-test('immagini: scarica la prima valida, rifiuta tipi e indirizzi non sicuri', async () => {
+test('images: downloads the first valid one, rejects unsafe types and addresses', async () => {
   const dir = tempDir();
   const requested = [];
   const request = async (url) => {
@@ -141,9 +141,9 @@ test('immagini: scarica la prima valida, rifiuta tipi e indirizzi non sicuri', a
   assert.match(file, /^game1\/cover-\d+\.jpg$/);
   assert.ok(!requested.includes('http://insicuro/a.png'));
   assert.equal(await images.download('game1', 'hero', ['https://x/404.png']), '');
-  assert.throws(() => images.copyLocal('game1', 'cover', 'C:\\x\\virus.exe'), /immagine/);
-  await assert.rejects(images.download('../evil', 'cover', ['https://x/ok.jpg']), /non valido/);
+  assert.throws(() => images.copyLocal('game1', 'cover', 'C:\\x\\virus.exe'), /image/);
+  await assert.rejects(images.download('../evil', 'cover', ['https://x/ok.jpg']), /[Ii]nvalid/);
   const second = await images.download('game1', 'cover', ['https://x/ok2.jpg']);
-  assert.equal(fs.readdirSync(path.join(dir, 'game1')).filter((f) => f.startsWith('cover-')).length, 1, 'la vecchia copertina viene sostituita');
+  assert.equal(fs.readdirSync(path.join(dir, 'game1')).filter((f) => f.startsWith('cover-')).length, 1, 'the old cover is replaced');
   assert.notEqual(second, file);
 });

@@ -1,9 +1,9 @@
 {
-  "name": "ludoteca",
-  "version": "1.0.0",
-  "description": "Libreria per i giochi non Steam, con copertine e informazioni trovate online",
+  "name": "cartridge",
+  "version": "1.1.0",
+  "description": "Library for non-Steam games, with covers and info found online",
   "main": "src/main/main.js",
-  "author": "Ludoteca",
+  "author": "Cartridge",
   "license": "UNLICENSED",
   "private": true,
   "engines": { "node": ">=22" },
@@ -17,15 +17,15 @@
     "electron-builder": "^26.0.0"
   },
   "build": {
-    "appId": "it.ludoteca.app",
-    "productName": "Ludoteca",
+    "appId": "com.cartridge.app",
+    "productName": "Cartridge",
     "directories": { "output": "dist", "buildResources": "build" },
     "files": ["src/**/*", "package.json", "build/icon.png"],
     "win": {
       "icon": "build/icon.png",
       "target": [{ "target": "portable", "arch": ["x64"] }, { "target": "nsis", "arch": ["x64"] }]
     },
-    "portable": { "artifactName": "Ludoteca-portatile.exe" },
-    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "artifactName": "Ludoteca-installazione.exe" }
+    "portable": { "artifactName": "Cartridge-portable.exe" },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "artifactName": "Cartridge-setup.exe" }
   }
 }

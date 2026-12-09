@@ -1,6 +1,6 @@
 'use strict';
 
-// Abbreviazioni comuni: "cod mw1" -> "call of duty modern warfare".
+// Common abbreviations: "cod mw1" -> "call of duty modern warfare".
 const ABBREVIATIONS = {
   cod: ['call of duty'],
   mw: ['modern warfare'],
@@ -50,7 +50,7 @@ function normalize(text) {
     .trim();
 }
 
-// Restituisce le ricerche da provare, la più probabile per prima.
+// Returns the searches to try, the most likely first.
 function expandQuery(query, max = 4) {
   const original = String(query || '').trim().replace(/\s+/g, ' ');
   if (!original) return [];
@@ -71,7 +71,7 @@ function expandQuery(query, max = 4) {
   return [...new Set(variants)].slice(0, max);
 }
 
-// Punteggio da 0 a 100 di quanto un titolo corrisponde a una ricerca.
+// Score from 0 to 100 for how well a title matches a search.
 function similarity(title, query) {
   const a = normalize(title);
   const b = normalize(query);

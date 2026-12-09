@@ -26,7 +26,7 @@ function createWindow() {
     minWidth: 960,
     minHeight: 600,
     backgroundColor: '#12171f',
-    title: 'Ludoteca',
+    title: 'Cartridge',
     icon: path.join(__dirname, '../../build/icon.png'),
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#10151d', symbolColor: '#b8c4d6', height: 40 },
@@ -38,7 +38,7 @@ function createWindow() {
     }
   });
   window.loadFile(path.join(__dirname, '../renderer/index.html'));
-  // L'interfaccia non deve mai navigare altrove o aprire altre finestre.
+  // The UI must never navigate elsewhere or open other windows.
   window.webContents.on('will-navigate', (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 }
@@ -70,10 +70,10 @@ function start() {
       try {
         if (game) store.patchGame(gameId, { playSeconds: game.playSeconds + seconds });
       } catch (error) {
-        send('notice', `Non sono riuscita a salvare le ore di gioco (${error.message}).`);
+        send('notice', `Could not save the play time (${error.message}).`);
       }
       if (note) send('notice', note);
-      // Il launcher rimuove la sessione prima di chiamare questa funzione.
+      // The launcher removes the session before calling this function.
       apiRef?.changed();
       if (minimized && !launcher.running().length && window && !window.isDestroyed()) {
         minimized = false;
@@ -102,16 +102,16 @@ function start() {
       return result.canceled ? null : result.filePaths[0];
     },
     async confirm(message) {
-      const result = await dialog.showMessageBox(window, { type: 'warning', message, buttons: ['Annulla', 'Continua'], defaultId: 0, cancelId: 0 });
+      const result = await dialog.showMessageBox(window, { type: 'warning', message, buttons: ['Cancel', 'Continue'], defaultId: 0, cancelId: 0 });
       return result.response === 1;
     }
   };
 
   apiRef = createApi({ store, metadata, images, launcher, dialogs, shell, emit });
 
-  ipcMain.handle('ludoteca', async (event, method, args) => {
-    if (event.sender !== window?.webContents) return { error: 'Richiesta rifiutata' };
-    if (!Object.prototype.hasOwnProperty.call(apiRef.api, method)) return { error: 'Operazione sconosciuta' };
+  ipcMain.handle('cartridge', async (event, method, args) => {
+    if (event.sender !== window?.webContents) return { error: 'Request rejected' };
+    if (!Object.prototype.hasOwnProperty.call(apiRef.api, method)) return { error: 'Unknown operation' };
     try {
       return { value: await apiRef.api[method](args || {}) };
     } catch (error) {
@@ -119,7 +119,7 @@ function start() {
     }
   });
 
-  // ludo://img/<gioco>/<file> mostra le immagini salvate, e nient'altro.
+  // ludo://img/<game>/<file> serves the saved images, and nothing else.
   protocol.handle('ludo', (request) => {
     const url = new URL(request.url);
     const target = path.resolve(store.imagesDir, `.${decodeURIComponent(url.pathname)}`);
@@ -142,7 +142,7 @@ if (!app.requestSingleInstanceLock()) {
     window.focus();
   });
   app.whenReady().then(start).catch((error) => {
-    dialog.showErrorBox('Ludoteca non è riuscita ad avviarsi', String(error?.stack || error));
+    dialog.showErrorBox('Cartridge could not start', String(error?.stack || error));
     app.exit(1);
   });
   app.on('window-all-closed', () => app.quit());

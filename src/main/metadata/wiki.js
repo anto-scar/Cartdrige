@@ -1,9 +1,10 @@
 'use strict';
 
-// Wikidata (dati del gioco) + Wikipedia (descrizione e immagine). Nessuna chiave richiesta.
+// Wikidata (game data) + Wikipedia (description and image). No key required.
 const WIKIDATA = 'https://www.wikidata.org/w/api.php';
 const VIDEO_GAME = 'Q7889';
 const VIDEO_GAME_SERIES = 'Q7058673';
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const claimsOf = (entity, prop) =>
   (entity.claims?.[prop] || [])
@@ -11,7 +12,7 @@ const claimsOf = (entity, prop) =>
     .map((c) => c.mainsnak?.datavalue?.value)
     .filter((v) => v !== undefined);
 const idsOf = (entity, prop) => claimsOf(entity, prop).map((v) => v.id).filter(Boolean);
-const labelOf = (entity, langs = ['it', 'en', 'mul']) => {
+const labelOf = (entity, langs = ['en', 'mul']) => {
   for (const lang of langs) if (entity?.labels?.[lang]) return entity.labels[lang].value;
   return '';
 };
@@ -22,7 +23,7 @@ function isGame(entity) {
   return types.includes(VIDEO_GAME) || Boolean(entity.claims?.P400) || Boolean(entity.claims?.P404);
 }
 
-// Data di uscita più vecchia, con la precisione dichiarata da Wikidata.
+// Earliest release date, with the precision declared by Wikidata.
 function firstDate(entity) {
   const dates = claimsOf(entity, 'P577')
     .map((v) => {
@@ -33,7 +34,8 @@ function firstDate(entity) {
     .sort((a, b) => `${a.y}${a.m}${a.d}`.localeCompare(`${b.y}${b.m}${b.d}`));
   const date = dates[0];
   if (!date) return { year: '', text: '' };
-  const text = date.precision >= 11 && date.d !== '00' ? `${date.d}/${date.m}/${date.y}` : date.y;
+  const monthName = MONTHS[Number(date.m) - 1];
+  const text = date.precision >= 11 && date.d !== '00' && monthName ? `${monthName} ${Number(date.d)}, ${date.y}` : date.y;
   return { year: date.y, text };
 }
 
@@ -51,8 +53,8 @@ function createWiki(http, platforms) {
         action: 'wbgetentities',
         ids: unique.slice(i, i + 50).join('|'),
         props,
-        languages: 'it|en|mul',
-        sitefilter: 'itwiki|enwiki',
+        languages: 'en|mul',
+        sitefilter: 'enwiki',
         format: 'json'
       });
       Object.assign(result, data.entities || {});
@@ -87,7 +89,7 @@ function createWiki(http, platforms) {
       const [fullText, byName] = await Promise.all([
         fullTextIds(`${term} haswbstatement:P31=${VIDEO_GAME}`, 12),
         http
-          .json(WIKIDATA, { action: 'wbsearchentities', search: term, language: 'en', uselang: 'it', type: 'item', limit: '10', format: 'json' })
+          .json(WIKIDATA, { action: 'wbsearchentities', search: term, language: 'en', uselang: 'en', type: 'item', limit: '10', format: 'json' })
           .then((d) => (d.search || []).map((s) => s.id))
       ]);
       const ids = [...new Set([...fullText, ...byName])];
@@ -96,13 +98,13 @@ function createWiki(http, platforms) {
       const games = ids.map((id) => found[id]).filter((e) => e && isGame(e));
       const platformEntities = await entities(games.flatMap((e) => idsOf(e, 'P400')), 'labels');
       return games.map((e) => {
-        const names = idsOf(e, 'P400').map((id) => labelOf(platformEntities[id], ['en', 'mul', 'it'])).filter(Boolean);
+        const names = idsOf(e, 'P400').map((id) => labelOf(platformEntities[id], ['en', 'mul'])).filter(Boolean);
         return {
           key: `wiki:${e.id}`,
           source: 'wikidata',
           id: e.id,
           title: labelOf(e),
-          // Il titolo inglese serve per confrontare la ricerca quando quello italiano è diverso.
+          // The alternative title helps matching the search when the main label differs.
           altTitle: labelOf(e, ['en', 'mul']),
           year: firstDate(e).year,
           platforms: toPlatformIds(names),
@@ -119,26 +121,26 @@ function createWiki(http, platforms) {
     },
 
     async details(qid) {
-      if (!/^Q\d+$/.test(String(qid))) throw new Error('Codice Wikidata non valido');
+      if (!/^Q\d+$/.test(String(qid))) throw new Error('Invalid Wikidata ID');
       const entity = (await entities([qid]))[qid];
-      if (!entity || !entity.claims) throw new Error('Scheda non trovata su Wikidata');
+      if (!entity || !entity.claims) throw new Error('Page not found on Wikidata');
       const props = ['P178', 'P123', 'P136', 'P404'];
       const related = await entities(props.flatMap((p) => idsOf(entity, p)), 'labels');
       const names = (prop, langs) => idsOf(entity, prop).map((id) => labelOf(related[id], langs)).filter(Boolean);
 
       const pages = {};
-      for (const lang of ['it', 'en']) {
+      for (const lang of ['en']) {
         const title = entity.sitelinks?.[`${lang}wiki`]?.title;
         if (title) pages[lang] = await extract(lang, title).catch(() => ({ text: '', image: '' }));
       }
-      const textLang = pages.it?.text ? 'it' : pages.en?.text ? 'en' : null;
+      const textLang = pages.en?.text ? 'en' : null;
       const pageTitle = textLang && entity.sitelinks[`${textLang}wiki`].title;
       const date = firstDate(entity);
-      const english = ['en', 'mul', 'it'];
+      const english = ['en', 'mul'];
       return {
         title: labelOf(entity),
         altTitle: labelOf(entity, english),
-        description: textLang ? pages[textLang].text.slice(0, 6000) : entity.descriptions?.it?.value || entity.descriptions?.en?.value || '',
+        description: textLang ? pages[textLang].text.slice(0, 6000) : entity.descriptions?.en?.value || '',
         developers: names('P178'),
         publishers: names('P123'),
         releaseDate: date.text,
@@ -146,8 +148,8 @@ function createWiki(http, platforms) {
         genresEn: names('P136', english),
         modesEn: names('P404', english),
         steamId: claimsOf(entity, 'P1733')[0] || '',
-        // La Wikipedia inglese ha quasi sempre la copertina originale del gioco.
-        images: [pages.en?.image, pages.it?.image].filter(Boolean),
+        // English Wikipedia almost always has the game's original cover.
+        images: [pages.en?.image].filter(Boolean),
         url: pageTitle ? `https://${textLang}.wikipedia.org/wiki/${encodeURIComponent(pageTitle.replace(/ /g, '_'))}` : `https://www.wikidata.org/wiki/${qid}`
       };
     }

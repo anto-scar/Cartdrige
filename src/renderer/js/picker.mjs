@@ -1,4 +1,4 @@
-// Logica dell'estrazione casuale, separata dall'interfaccia per poterla verificare.
+// Random-pick logic, kept apart from the UI so it can be tested.
 const DAY = 86400000;
 
 export function filterGames(games, filters = {}, now = Date.now()) {
@@ -24,8 +24,8 @@ function shuffle(items, rng) {
   return copy;
 }
 
-// "locked" ha una voce per posizione (id oppure null): i giochi bloccati restano dove sono.
-// I giochi mostrati nell'estrazione precedente vengono evitati, se ce ne sono altri.
+// "locked" has one entry per slot (id or null): locked games stay where they are.
+// Games shown in the previous pick are avoided, if there are others.
 export function pickGames(pool, { count = 3, locked = [], previous = [], rng = Math.random } = {}) {
   const byId = new Map(pool.map((g) => [g.id, g]));
   const result = Array.from({ length: count }, (_, i) => locked[i] || null);

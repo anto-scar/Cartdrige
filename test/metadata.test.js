@@ -27,26 +27,26 @@ test('normalize e similarity', () => {
   assert.equal(similarity('', 'x'), 0);
 });
 
-test('etichette da Steam e da Wikidata', () => {
-  assert.deepEqual(tagsFromSteam([2, 1, 36], ['Azione']), ['story', 'single', 'multi', 'competitive']);
-  assert.deepEqual(tagsFromSteam([2], ['Corse']), ['single']);
+test('tags from Steam and Wikidata', () => {
+  assert.deepEqual(tagsFromSteam([2, 1, 36], ['Action']), ['story', 'single', 'multi', 'competitive']);
+  assert.deepEqual(tagsFromSteam([2], ['Racing']), ['single']);
   assert.deepEqual(tagsFromSteam([1, 9], []), ['multi', 'coop']);
   assert.deepEqual(tagsFromWiki(['single-player video game', 'multiplayer video game'], ['racing video game']), ['single', 'multi']);
   assert.ok(tagsFromWiki(['cooperative video game'], []).includes('coop'));
 });
 
-test('htmlToText toglie i tag e decodifica le entità', () => {
-  assert.equal(htmlToText('<h2>Titolo</h2><p>A &amp; B&nbsp;<b>c</b></p><ul><li>x</li></ul>'), 'Titolo\nA & B c\n\n• x');
-  assert.equal(htmlToText('<script>alert(1)</script>ciao &#233;'), 'ciao é');
+test('htmlToText strips tags and decodes entities', () => {
+  assert.equal(htmlToText('<h2>Title</h2><p>A &amp; B&nbsp;<b>c</b></p><ul><li>x</li></ul>'), 'Title\nA & B c\n\n• x');
+  assert.equal(htmlToText('<script>alert(1)</script>hello &#233;'), 'hello é');
 });
 
-test('indirizzi delle copertine da console', () => {
+test('console cover addresses', () => {
   const wii = PLATFORMS.find((p) => p.id === 'wii');
   const urls = libretroCovers(wii, { romName: 'Mario Kart Wii (Europe) (En,Fr,De,Es,It)', titles: ['Mario Kart Wii'] });
   assert.equal(urls[0], 'https://thumbnails.libretro.com/Nintendo%20-%20Wii/Named_Boxarts/Mario%20Kart%20Wii%20(Europe)%20(En%2CFr%2CDe%2CEs%2CIt).png');
   assert.ok(urls.some((u) => u.endsWith('Mario%20Kart%20Wii%20(USA).png')));
   assert.deepEqual(libretroCovers(PLATFORMS.find((p) => p.id === 'pc'), { titles: ['x'] }), []);
-  assert.equal(gameTdbCovers('wii', 'RMCP01')[0], 'https://art.gametdb.com/wii/coverM/IT/RMCP01.png');
+  assert.equal(gameTdbCovers('wii', 'RMCP01')[0], 'https://art.gametdb.com/wii/coverM/EN/RMCP01.png');
   assert.deepEqual(gameTdbCovers('pc', 'RMCP01'), []);
   assert.deepEqual(gameTdbCovers('wii', 'bad'), []);
 });
@@ -68,10 +68,10 @@ test('ricerca su console: Wikidata davanti a Steam e serie/album esclusi', async
   assert.equal(results[0].title, 'Mario Kart Wii');
   assert.equal(results[0].source, 'wikidata');
   assert.deepEqual(results[0].platforms, ['wii']);
-  assert.ok(!results.some((r) => r.id === 'Q3' || r.id === 'Q4'), 'né la serie né l’album');
+  assert.ok(!results.some((r) => r.id === 'Q3' || r.id === 'Q4'), 'neither the series nor the album');
 });
 
-test('ricerca con una fonte giù o senza rete', async () => {
+test('search with a source down or without a network', async () => {
   const half = await createMetadata(fakeFetch({ steamDown: true })).search('mario kart wii', 'wii');
   assert.deepEqual(half.errors, ['Steam Store']);
   assert.equal(half.results[0].title, 'Mario Kart Wii');
@@ -85,7 +85,7 @@ test('dettagli Steam: testo pulito, immagini e etichette', async () => {
   const { results } = await metadata.search('cod mw1', 'pc');
   const details = await metadata.details(results[0], { platform: 'pc' });
   assert.equal(details.title, 'Call of Duty® 4: Modern Warfare®');
-  assert.equal(details.info.description, 'Il gioco che ha cambiato il genere & tutto.');
+  assert.equal(details.info.description, 'The game that changed the genre & everything.');
   assert.match(details.info.about, /Campagna\nUna trama intensa\./);
   assert.deepEqual(details.info.developers, ['Infinity Ward']);
   assert.deepEqual(details.tags, ['story', 'single', 'multi', 'competitive']);
@@ -96,30 +96,30 @@ test('dettagli Steam: testo pulito, immagini e etichette', async () => {
   assert.deepEqual(details.info.sources.map((s) => s.name), ['Steam Store', 'Wikipedia']);
 });
 
-test('dettagli Wikidata su Wii: italiano, data, console e copertine libretro prima', async () => {
+test('Wikidata details on Wii: English, date, console and libretro covers first', async () => {
   const metadata = createMetadata(fakeFetch());
   const { results } = await metadata.search('mario kart wii', 'wii');
   const details = await metadata.details(results[0], { platform: 'wii', romName: 'Mario Kart Wii (Europe)', gameId: 'RMCP01' });
-  assert.equal(details.info.description, 'Descrizione di Mario Kart Wii (it).');
-  assert.equal(details.info.releaseDate, '10/04/2008', 'la data più vecchia');
+  assert.equal(details.info.description, 'Description of Mario Kart Wii (en).');
+  assert.equal(details.info.releaseDate, 'Apr 10, 2008', 'the earliest date');
   assert.deepEqual(details.info.developers, ['Nintendo EAD']);
   assert.deepEqual(details.tags, ['single', 'multi']);
   assert.match(details.images.cover[0], /thumbnails\.libretro\.com\/Nintendo%20-%20Wii\/Named_Boxarts\/Mario%20Kart%20Wii%20\(Europe\)\.png$/);
-  assert.ok(details.images.cover.some((u) => u.includes('art.gametdb.com/wii/coverM/IT/RMCP01.png')));
+  assert.ok(details.images.cover.some((u) => u.includes('art.gametdb.com/wii/coverM/EN/RMCP01.png')));
   assert.ok(details.images.cover.some((u) => u.includes('upload.wikimedia.org')));
 });
 
-test('corrispondenza automatica solo se il titolo coincide', async () => {
+test('automatic match only if the title is the same', async () => {
   const metadata = createMetadata(fakeFetch());
   assert.equal((await metadata.autoMatch('Mario Kart Wii', 'wii')).id, 'Q1');
   assert.equal(await metadata.autoMatch('Mario Kart', 'wii'), null);
-  assert.equal(await metadata.autoMatch('Titolo che non esiste', 'wii'), null);
+  assert.equal(await metadata.autoMatch('Title that does not exist', 'wii'), null);
 });
 
-test('identificatori non validi vengono rifiutati prima di fare richieste', async () => {
+test('invalid identifiers are rejected before making requests', async () => {
   const fetch = fakeFetch();
   const metadata = createMetadata(fetch);
-  await assert.rejects(metadata.details({ source: 'steam', id: '1/../2', title: 'x' }), /non valido/);
-  await assert.rejects(metadata.details({ source: 'wikidata', id: 'Q1&x=1', title: 'x' }), /non valido/);
+  await assert.rejects(metadata.details({ source: 'steam', id: '1/../2', title: 'x' }), /[Ii]nvalid/);
+  await assert.rejects(metadata.details({ source: 'wikidata', id: 'Q1&x=1', title: 'x' }), /[Ii]nvalid/);
   assert.equal(fetch.calls.length, 0);
 });

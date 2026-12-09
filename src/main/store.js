@@ -18,7 +18,7 @@ const identifier = (value) => (typeof value === 'string' && /^[a-z0-9-]{1,64}$/i
 function cleanOption(raw = {}) {
   return {
     id: identifier(raw.id),
-    label: text(raw.label, 60).trim() || 'Gioca',
+    label: text(raw.label, 60).trim() || 'Play',
     type: OPTION_TYPES.has(raw.type) ? raw.type : 'program',
     path: text(raw.path, 2000).trim().replace(/^"(.*)"$/, '$1'),
     args: text(raw.args, 2000),
@@ -53,7 +53,7 @@ function cleanInfo(raw = {}) {
 function cleanGame(raw = {}) {
   return {
     id: identifier(raw.id),
-    title: text(raw.title, 200).trim() || 'Gioco senza nome',
+    title: text(raw.title, 200).trim() || 'Untitled game',
     platform: PLATFORM_IDS.has(raw.platform) ? raw.platform : 'other',
     addedAt: Number(raw.addedAt) || Date.now(),
     favorite: Boolean(raw.favorite),
@@ -78,7 +78,7 @@ function cleanEmulator(raw = {}) {
   return {
     id: identifier(raw.id),
     preset: text(raw.preset, 30) || 'custom',
-    name: text(raw.name, 80).trim() || 'Emulatore',
+    name: text(raw.name, 80).trim() || 'Emulator',
     path: text(raw.path, 2000).trim().replace(/^"(.*)"$/, '$1'),
     args: text(raw.args, 2000) || '"{rom}"',
     platforms: list(raw.platforms).filter((p) => PLATFORM_IDS.has(p)),
@@ -88,7 +88,7 @@ function cleanEmulator(raw = {}) {
 }
 
 function cleanLibrary(raw) {
-  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.games)) throw new Error('File libreria non valido');
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.games)) throw new Error('Invalid library file');
   return {
     version: 1,
     games: raw.games.map(cleanGame),
@@ -112,14 +112,14 @@ function createStore(dataDir) {
     try {
       return read(file);
     } catch {
-      // Il file rovinato viene conservato: non si sovrascrive mai senza una copia.
-      if (fs.existsSync(file)) fs.copyFileSync(file, path.join(dataDir, `library.danneggiata-${Date.now()}.json`));
+      // The damaged file is kept: it is never overwritten without a copy.
+      if (fs.existsSync(file)) fs.copyFileSync(file, path.join(dataDir, `library.damaged-${Date.now()}.json`));
       try {
         const data = read(backup);
-        warning = 'La libreria era danneggiata: è stata recuperata la copia precedente.';
+        warning = 'The library was damaged: the previous copy was recovered.';
         return data;
       } catch {
-        warning = 'La libreria era danneggiata e non è stato possibile recuperarla. Il file originale è conservato nella cartella dati.';
+        warning = 'The library was damaged and could not be recovered. The original file is kept in the data folder.';
         return emptyLibrary();
       }
     }
@@ -128,14 +128,14 @@ function createStore(dataDir) {
   fs.mkdirSync(imagesDir, { recursive: true });
   let data = load();
 
-  // Scrittura atomica: prima un file temporaneo, poi la sostituzione.
+  // Atomic write: a temporary file first, then the replacement.
   function save() {
     const temp = `${file}.tmp`;
     fs.writeFileSync(temp, JSON.stringify(data, null, 2), 'utf8');
     if (fs.existsSync(file)) {
-      try { read(file); fs.copyFileSync(file, backup); } catch { /* non sovrascrive un backup valido */ }
+      try { read(file); fs.copyFileSync(file, backup); } catch { /* does not overwrite a valid backup */ }
     }
-    // Antivirus e sincronizzazioni possono tenere il file per un istante: si riprova.
+    // Antivirus and sync tools can hold the file for a moment: retry.
     for (let attempt = 0; ; attempt += 1) {
       try {
         fs.renameSync(temp, file);
@@ -150,7 +150,7 @@ function createStore(dataDir) {
 
   const find = (id) => {
     const game = data.games.find((g) => g.id === id);
-    if (!game) throw new Error('Gioco non trovato');
+    if (!game) throw new Error('Game not found');
     return game;
   };
 
@@ -198,7 +198,7 @@ function createStore(dataDir) {
 
     exportBackup(parentDir) {
       const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-      const target = path.join(parentDir, `Ludoteca-backup-${stamp}`);
+      const target = path.join(parentDir, `Cartridge-backup-${stamp}`);
       fs.mkdirSync(target, { recursive: true });
       fs.writeFileSync(path.join(target, 'library.json'), JSON.stringify(data, null, 2), 'utf8');
       fs.cpSync(imagesDir, path.join(target, 'images'), { recursive: true });
@@ -206,9 +206,9 @@ function createStore(dataDir) {
     },
     importBackup(sourceDir) {
       const source = path.join(sourceDir, 'library.json');
-      if (!fs.existsSync(source)) throw new Error('In questa cartella non c’è un backup di Ludoteca');
+      if (!fs.existsSync(source)) throw new Error('There is no Cartridge backup in this folder');
       const imported = read(source);
-      fs.writeFileSync(path.join(dataDir, `library.prima-del-ripristino-${Date.now()}.json`), JSON.stringify(data, null, 2));
+      fs.writeFileSync(path.join(dataDir, `library.before-restore-${Date.now()}.json`), JSON.stringify(data, null, 2));
       const images = path.join(sourceDir, 'images');
       if (fs.existsSync(images) && path.resolve(images) !== path.resolve(imagesDir)) {
         fs.cpSync(images, imagesDir, { recursive: true });

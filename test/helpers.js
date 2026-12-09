@@ -4,7 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const tempDir = (prefix = 'ludoteca-test-') => fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+const tempDir = (prefix = 'cartridge-test-') => fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 
 const claim = (id) => ({ rank: 'normal', mainsnak: { datavalue: { value: { id } } } });
 const time = (iso, precision = 11) => ({ rank: 'normal', mainsnak: { datavalue: { value: { time: iso, precision } } } });
@@ -15,7 +15,7 @@ const entity = (id, labels, claims = {}, sitelinks = {}) => ({
   sitelinks
 });
 
-// Dati finti con la stessa forma delle risposte reali di Wikidata.
+// Fake data shaped like the real Wikidata responses.
 const WIKIDATA = {
   Q8079: entity('Q8079', { en: 'Wii' }),
   Q1406: entity('Q1406', { en: 'Microsoft Windows' }),
@@ -52,7 +52,7 @@ function fakeFetch({ offline = false, steamDown = false, wikiDown = false, image
   const impl = async (input) => {
     const url = new URL(String(input));
     calls.push(url.href);
-    if (offline) throw new Error('rete non disponibile');
+    if (offline) throw new Error('network unavailable');
     const p = url.searchParams;
     if (url.hostname === 'store.steampowered.com') {
       if (steamDown) return failure(503);
@@ -67,7 +67,7 @@ function fakeFetch({ offline = false, steamDown = false, wikiDown = false, image
         const id = p.get('appids');
         if (id === '7940') {
           return json({ 7940: { success: true, data: {
-            name: 'Call of Duty® 4: Modern Warfare®', short_description: 'Il gioco che ha cambiato il genere &amp; tutto.',
+            name: 'Call of Duty® 4: Modern Warfare®', short_description: 'The game that changed the genre &amp; everything.',
             about_the_game: '<h2>Campagna</h2><p>Una trama <b>intensa</b>.</p><ul><li>Online</li></ul>', developers: ['Infinity Ward'], publishers: ['Activision'],
             release_date: { date: '5 nov 2007' }, genres: [{ id: '1', description: 'Azione' }],
             categories: [{ id: 2, description: 'Giocatore singolo' }, { id: 1, description: 'Multigiocatore' }, { id: 36, description: 'PvP online' }],
@@ -98,7 +98,7 @@ function fakeFetch({ offline = false, steamDown = false, wikiDown = false, image
     }
     if (url.hostname.endsWith('.wikipedia.org')) {
       const title = p.get('titles');
-      return json({ query: { pages: [{ title, extract: `Descrizione di ${title} (${url.hostname.slice(0, 2)}).`, original: { source: `https://upload.wikimedia.org/${title.replace(/ /g, '_')}.jpg` } }] } });
+      return json({ query: { pages: [{ title, extract: `Description of ${title} (${url.hostname.slice(0, 2)}).`, original: { source: `https://upload.wikimedia.org/${title.replace(/ /g, '_')}.jpg` } }] } });
     }
     // Immagini: rispondono solo gli indirizzi indicati in "images".
     if (images.some((fragment) => url.href.includes(fragment))) return image();

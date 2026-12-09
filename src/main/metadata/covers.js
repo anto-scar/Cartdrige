@@ -1,10 +1,10 @@
 'use strict';
 
-// Copertine per i giochi da console, senza chiavi.
+// Covers for console games, no keys needed.
 const LIBRETRO = 'https://thumbnails.libretro.com';
 const GAMETDB = 'https://art.gametdb.com';
 
-// libretro sostituisce questi caratteri con "_" nei nomi dei file.
+// libretro replaces these characters with "_" in file names.
 const safeName = (name) => name.replace(/[&*/:`<>?\\|"]/g, '_');
 
 function libretroCovers(platform, { romName, titles = [] }) {
@@ -12,7 +12,7 @@ function libretroCovers(platform, { romName, titles = [] }) {
   const names = [];
   if (romName) names.push(romName);
   for (const title of titles.filter(Boolean)) {
-    // Nei nomi libretro i sottotitoli usano " - " al posto dei due punti.
+    // In libretro names subtitles use " - " instead of colons.
     const clean = title.replace(/\s*:\s*/g, ' - ');
     for (const region of [' (Europe)', ' (Europe) (En,Fr,De,Es,It)', ' (USA)', ' (USA) (En,Fr,Es)', ' (World)', '']) {
       names.push(clean + region);
@@ -23,11 +23,11 @@ function libretroCovers(platform, { romName, titles = [] }) {
   );
 }
 
-// GameTDB usa il codice di 6 caratteri scritto nel disco (es. RMCP01).
+// GameTDB uses the 6-character code written on the disc (e.g. RMCP01).
 function gameTdbCovers(platformId, gameId) {
   if (!['wii', 'gamecube'].includes(platformId) || !/^[A-Z0-9]{6}$/.test(gameId || '')) return [];
   const region = gameId[3];
-  const languages = region === 'E' ? ['US', 'EN'] : region === 'J' ? ['JA', 'EN'] : ['IT', 'EN', 'US'];
+  const languages = region === 'E' ? ['US', 'EN'] : region === 'J' ? ['JA', 'EN'] : ['EN', 'US'];
   const urls = [];
   for (const kind of ['coverM', 'cover']) {
     for (const lang of languages) urls.push(`${GAMETDB}/wii/${kind}/${lang}/${gameId}.png`);

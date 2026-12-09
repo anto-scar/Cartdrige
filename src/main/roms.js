@@ -5,10 +5,10 @@ const path = require('path');
 
 const WII_MAGIC = 0x5d1c9ea3;
 const GAMECUBE_MAGIC = 0xc2339f3d;
-// Posizione dell'intestazione del disco nei vari formati letti da Dolphin.
+// Position of the disc header in the various formats Dolphin reads.
 const HEADER_OFFSET = { iso: 0, gcm: 0, wbfs: 0x200, ciso: 0x8000, rvz: 0x58, wia: 0x58 };
 
-// Legge codice, titolo e console direttamente dal file del disco Wii/GameCube.
+// Reads code, title and console directly from the Wii/GameCube disc file.
 function readDiscHeader(file) {
   const offset = HEADER_OFFSET[path.extname(file).slice(1).toLowerCase()];
   if (offset === undefined) return null;
@@ -67,7 +67,7 @@ function describeRom(file, emulator) {
   const base = path.basename(file, path.extname(file));
   const header = emulator.platforms.some((p) => p === 'wii' || p === 'gamecube') ? readDiscHeader(file) : null;
   let name = base;
-  // Struttura WBFS tipica: "Nome del gioco [ID]/ID.wbfs".
+  // Typical WBFS layout: "Game name [ID]/ID.wbfs".
   if (/^[A-Z0-9]{6}$/.test(base) || /^(game|disc\d?|eboot)$/i.test(base)) {
     const parent = path.basename(path.dirname(file));
     name = cleanRomName(parent) && !/^(usrdir|ps3_game|wbfs)$/i.test(parent) ? parent : header?.title || base;
@@ -83,7 +83,7 @@ function describeRom(file, emulator) {
 }
 
 function scanRoms(folder, emulator, { limit = 2000 } = {}) {
-  if (!folder || !fs.existsSync(folder)) throw new Error('Cartella non trovata');
+  if (!folder || !fs.existsSync(folder)) throw new Error('Folder not found');
   const found = [];
   walk(folder, new Set(emulator.extensions), 5, found, limit);
   return found.sort((a, b) => a.localeCompare(b)).map((file) => describeRom(file, emulator));

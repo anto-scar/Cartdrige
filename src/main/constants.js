@@ -1,6 +1,6 @@
 'use strict';
 
-// Piattaforme disponibili. "libretro" è il nome della cartella copertine su thumbnails.libretro.com.
+// Available platforms. "libretro" is the cover folder name on thumbnails.libretro.com.
 const PLATFORMS = [
   { id: 'pc', label: 'PC', match: ['windows', 'microsoft windows', 'ms-dos', 'dos', 'pc'] },
   { id: 'wii', label: 'Wii', libretro: 'Nintendo - Wii', match: ['wii'] },
@@ -18,26 +18,26 @@ const PLATFORMS = [
   { id: 'psp', label: 'PSP', libretro: 'Sony - PlayStation Portable', match: ['playstation portable'] },
   { id: 'megadrive', label: 'Mega Drive', libretro: 'Sega - Mega Drive - Genesis', match: ['mega drive', 'sega genesis', 'sega mega drive'] },
   { id: 'arcade', label: 'Arcade', libretro: 'MAME', match: ['arcade', 'arcade video game machine'] },
-  { id: 'other', label: 'Altro', match: [] }
+  { id: 'other', label: 'Other', match: [] }
 ];
 
 const TAGS = [
-  { id: 'story', label: 'Storia' },
-  { id: 'single', label: 'Giocatore singolo' },
-  { id: 'multi', label: 'Multigiocatore' },
+  { id: 'story', label: 'Story' },
+  { id: 'single', label: 'Single player' },
+  { id: 'multi', label: 'Multiplayer' },
   { id: 'coop', label: 'Co-op' },
-  { id: 'competitive', label: 'Online competitivo' }
+  { id: 'competitive', label: 'Online competitive' }
 ];
 
-// Modelli di emulatore. Si possono modificare tutti dalla schermata "Emulatori".
+// Emulator presets. All of them can be edited from the "Emulators" screen.
 const EMULATOR_PRESETS = [
   { preset: 'dolphin', name: 'Dolphin', args: '-b -e "{rom}"', platforms: ['wii', 'gamecube'], extensions: ['iso', 'rvz', 'wbfs', 'gcm', 'ciso', 'gcz', 'wia', 'wad', 'dol', 'elf'], exeHint: 'Dolphin.exe' },
   { preset: 'pcsx2', name: 'PCSX2', args: '-batch -fullscreen -- "{rom}"', platforms: ['ps2'], extensions: ['iso', 'chd', 'cso', 'gz', 'cue'], exeHint: 'pcsx2-qt.exe' },
   { preset: 'duckstation', name: 'DuckStation', args: '-batch -fullscreen -- "{rom}"', platforms: ['ps1'], extensions: ['cue', 'chd', 'iso', 'pbp', 'm3u'], exeHint: 'duckstation-qt-x64-ReleaseLTCG.exe' },
   { preset: 'ppsspp', name: 'PPSSPP', args: '--fullscreen "{rom}"', platforms: ['psp'], extensions: ['iso', 'cso', 'pbp', 'chd'], exeHint: 'PPSSPPWindows64.exe' },
   { preset: 'rpcs3', name: 'RPCS3', args: '--no-gui "{rom}"', platforms: ['ps3'], extensions: ['bin', 'iso'], exeHint: 'rpcs3.exe' },
-  { preset: 'retroarch', name: 'RetroArch', args: '-f -L "C:\\RetroArch\\cores\\NOME_CORE.dll" "{rom}"', platforms: ['snes', 'nes', 'gba', 'n64', 'megadrive'], extensions: ['sfc', 'smc', 'nes', 'gba', 'z64', 'n64', 'v64', 'md', 'gen', 'zip'], exeHint: 'retroarch.exe' },
-  { preset: 'custom', name: 'Emulatore personalizzato', args: '"{rom}"', platforms: ['other'], extensions: ['iso'], exeHint: '' }
+  { preset: 'retroarch', name: 'RetroArch', args: '-f -L "C:\\RetroArch\\cores\\CORE_NAME.dll" "{rom}"', platforms: ['snes', 'nes', 'gba', 'n64', 'megadrive'], extensions: ['sfc', 'smc', 'nes', 'gba', 'z64', 'n64', 'v64', 'md', 'gen', 'zip'], exeHint: 'retroarch.exe' },
+  { preset: 'custom', name: 'Custom emulator', args: '"{rom}"', platforms: ['other'], extensions: ['iso'], exeHint: '' }
 ];
 
 module.exports = { PLATFORMS, TAGS, EMULATOR_PRESETS };

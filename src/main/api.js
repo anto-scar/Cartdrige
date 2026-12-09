@@ -1,6 +1,6 @@
 'use strict';
 
-// Tutte le operazioni che l'interfaccia può richiedere. Non dipende da Electron, così è verificabile.
+// All the operations the UI can request. It does not depend on Electron, so it can be tested.
 const path = require('path');
 const { newId, cleanOption } = require('./store');
 const { scanRoms, readDiscHeader } = require('./roms');
@@ -19,7 +19,7 @@ function createApi({ store, metadata, images, launcher, dialogs, shell, emit, im
   });
   const changed = () => emit('state', snapshot());
 
-  // Dati del disco, se il gioco usa una ROM Wii o GameCube.
+  // Disc data, if the game uses a Wii or GameCube ROM.
   function discData(launch = []) {
     const rom = launch.find((o) => o.type === 'emulator' && o.path);
     if (!rom) return { romName: '', discId: '' };
@@ -32,7 +32,7 @@ function createApi({ store, metadata, images, launcher, dialogs, shell, emit, im
     const result = await metadata.details(candidate, { platform: game.platform, romName: game.romName, gameId: game.discId });
     const downloaded = {};
     for (const kind of IMAGE_KINDS) downloaded[kind] = await images.download(gameId, kind, result.images[kind]);
-    // Il gioco può essere stato modificato o eliminato durante lo scaricamento.
+    // The game may have been edited or deleted during the download.
     let current;
     try {
       current = store.find(gameId);
@@ -42,7 +42,7 @@ function createApi({ store, metadata, images, launcher, dialogs, shell, emit, im
     }
     const imagesNow = {};
     for (const kind of IMAGE_KINDS) {
-      // Cambiando gioco, un'immagine vecchia non deve restare associata alle nuove informazioni.
+      // When the info changes, an old image must not stay attached to the new info.
       if (!downloaded[kind]) images.remove(gameId, kind);
       imagesNow[kind] = downloaded[kind];
     }
@@ -65,11 +65,11 @@ function createApi({ store, metadata, images, launcher, dialogs, shell, emit, im
       let warning = '';
       if (candidate) {
         try {
-          // Se l'utente ha scritto un titolo suo, resta quello.
+          // If the user typed their own title, it stays.
           const custom = Boolean(title?.trim()) && title.trim() !== candidate.title;
           await applyCandidate(game.id, candidate, { keepTitle: custom });
         } catch (error) {
-          warning = `Gioco aggiunto, ma non è stato possibile scaricare le informazioni (${error.message}). Puoi riprovare da "Modifica".`;
+          warning = `Game added, but the info could not be downloaded (${error.message}). You can try again from "Edit".`;
         }
       }
       changed();
@@ -105,9 +105,9 @@ function createApi({ store, metadata, images, launcher, dialogs, shell, emit, im
     },
 
     async chooseImage({ id, kind }) {
-      if (!IMAGE_KINDS.includes(kind)) throw new Error('Tipo di immagine non valido');
+      if (!IMAGE_KINDS.includes(kind)) throw new Error('Invalid image type');
       store.find(id);
-      const file = await dialogs.openFile({ title: 'Scegli un’immagine', filters: [{ name: 'Immagini', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif'] }] });
+      const file = await dialogs.openFile({ title: 'Choose an image', filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif'] }] });
       if (!file) return false;
       const saved = images.copyLocal(id, kind, file);
       store.patchGame(id, { images: { ...store.find(id).images, [kind]: saved } });
@@ -116,7 +116,7 @@ function createApi({ store, metadata, images, launcher, dialogs, shell, emit, im
     },
 
     async removeImage({ id, kind }) {
-      if (!IMAGE_KINDS.includes(kind)) throw new Error('Tipo di immagine non valido');
+      if (!IMAGE_KINDS.includes(kind)) throw new Error('Invalid image type');
       const game = store.find(id);
       images.remove(id, kind);
       store.patchGame(id, { images: { ...game.images, [kind]: '' } });
@@ -125,19 +125,19 @@ function createApi({ store, metadata, images, launcher, dialogs, shell, emit, im
 
     async pickFile({ kind }) {
       const filters = {
-        program: [{ name: 'Programmi e script', extensions: ['exe', 'bat', 'cmd', 'lnk', 'url'] }, { name: 'Tutti i file', extensions: ['*'] }],
-        exe: [{ name: 'Programmi', extensions: ['exe'] }, { name: 'Tutti i file', extensions: ['*'] }],
-        rom: [{ name: 'Tutti i file', extensions: ['*'] }]
+        program: [{ name: 'Programs and scripts', extensions: ['exe', 'bat', 'cmd', 'lnk', 'url'] }, { name: 'All files', extensions: ['*'] }],
+        exe: [{ name: 'Programs', extensions: ['exe'] }, { name: 'All files', extensions: ['*'] }],
+        rom: [{ name: 'All files', extensions: ['*'] }]
       };
-      return dialogs.openFile({ title: 'Seleziona il file', filters: filters[kind] || filters.rom });
+      return dialogs.openFile({ title: 'Select the file', filters: filters[kind] || filters.rom });
     },
 
-    pickFolder: async () => dialogs.openFolder({ title: 'Seleziona la cartella' }),
+    pickFolder: async () => dialogs.openFolder({ title: 'Select the folder' }),
 
     async launchGame({ id, optionId }) {
       const game = store.find(id);
       const option = game.launch.find((o) => o.id === optionId) || game.launch[0];
-      if (!option) throw new Error('Nessuna opzione di avvio configurata.');
+      if (!option) throw new Error('No launch option configured.');
       const emulator = store.data.emulators.find((e) => e.id === option.emulatorId);
       const previous = game.lastPlayed;
       store.patchGame(id, { lastPlayed: Date.now() });
@@ -159,12 +159,12 @@ function createApi({ store, metadata, images, launcher, dialogs, shell, emit, im
 
     async showInFolder({ id, optionId }) {
       const option = store.find(id).launch.find((o) => o.id === optionId);
-      if (!option || option.type === 'link' || !option.path) throw new Error('Nessun file da mostrare');
+      if (!option || option.type === 'link' || !option.path) throw new Error('No file to show');
       shell.showItemInFolder(option.path);
     },
 
     async openWeb({ url }) {
-      if (!/^https:\/\//i.test(url)) throw new Error('Indirizzo non valido');
+      if (!/^https:\/\//i.test(url)) throw new Error('Invalid address');
       await shell.openExternal(url);
     },
 
@@ -181,7 +181,7 @@ function createApi({ store, metadata, images, launcher, dialogs, shell, emit, im
 
     async scanRoms({ emulatorId, folder }) {
       const emulator = store.data.emulators.find((e) => e.id === emulatorId);
-      if (!emulator) throw new Error('Emulatore non trovato');
+      if (!emulator) throw new Error('Emulator not found');
       const found = scanRoms(folder, emulator);
       store.saveEmulator({ ...emulator, romFolder: folder });
       const known = new Set(store.data.games.flatMap((g) => g.launch.map((o) => o.path.toLowerCase())));
@@ -190,14 +190,14 @@ function createApi({ store, metadata, images, launcher, dialogs, shell, emit, im
 
     async importRoms({ emulatorId, items, fetchInfo }) {
       const emulator = store.data.emulators.find((e) => e.id === emulatorId);
-      if (!emulator) throw new Error('Emulatore non trovato');
+      if (!emulator) throw new Error('Emulator not found');
       const summary = { added: 0, matched: 0 };
       const total = (items || []).length;
       for (const [index, item] of (items || []).entries()) {
         emit('progress', { done: index, total, label: item.title });
         const game = store.addGame({
           id: newId(), title: item.title, platform: item.platform, romName: item.romName, discId: item.discId,
-          launch: [{ label: 'Gioca', type: 'emulator', path: item.path, emulatorId }]
+          launch: [{ label: 'Play', type: 'emulator', path: item.path, emulatorId }]
         });
         summary.added += 1;
         if (fetchInfo) {
@@ -207,12 +207,12 @@ function createApi({ store, metadata, images, launcher, dialogs, shell, emit, im
               await applyCandidate(game.id, match, { keepTitle: false });
               summary.matched += 1;
             } else {
-              // Anche senza scheda, le copertine per console si possono cercare dal file.
+              // Even without a match, console covers can be looked up from the file.
               const cover = await images.download(game.id, 'cover', metadata.consoleCovers(item));
               if (cover) store.patchGame(game.id, { images: { cover } });
             }
-          } catch { /* il gioco resta in libreria senza informazioni */ }
-          // Pausa per non sovraccaricare i servizi gratuiti.
+          } catch { /* the game stays in the library without info */ }
+          // Pause so the free services are not overloaded.
           if (index < total - 1) await new Promise((resolve) => setTimeout(resolve, pause));
         }
         changed();
@@ -228,15 +228,15 @@ function createApi({ store, metadata, images, launcher, dialogs, shell, emit, im
     },
 
     async exportBackup() {
-      const folder = await dialogs.openFolder({ title: 'Dove vuoi salvare il backup?' });
+      const folder = await dialogs.openFolder({ title: 'Where do you want to save the backup?' });
       return folder ? store.exportBackup(folder) : null;
     },
 
     async importBackup() {
-      if (launcher.running().length) throw new Error('Chiudi i giochi in esecuzione prima di ripristinare.');
-      const folder = await dialogs.openFolder({ title: 'Seleziona la cartella del backup' });
+      if (launcher.running().length) throw new Error('Close the running games before restoring.');
+      const folder = await dialogs.openFolder({ title: 'Select the backup folder' });
       if (!folder) return null;
-      const ok = await dialogs.confirm('Il ripristino sostituisce la libreria attuale. Continuare?');
+      const ok = await dialogs.confirm('Restoring replaces the current library. Continue?');
       if (!ok) return null;
       const count = store.importBackup(folder);
       changed();

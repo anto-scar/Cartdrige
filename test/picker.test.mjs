@@ -14,8 +14,8 @@ const library = [
 ];
 const ids = (list) => list.map((g) => g.id).sort().join('');
 
-test('filtri: modalità, piattaforma, recenti e avvio impostato', () => {
-  assert.equal(ids(filterGames(library, {})), 'abcef', 'senza avvio configurato esclusi per impostazione predefinita');
+test('filters: mode, platform, recent and launch set', () => {
+  assert.equal(ids(filterGames(library, {})), 'abcef', 'games without a launch set up are excluded by default');
   assert.equal(ids(filterGames(library, { onlyLaunchable: false })), 'abcdef');
   assert.equal(ids(filterGames(library, { tags: ['multi'] })), 'ace');
   assert.equal(ids(filterGames(library, { tags: ['story'] })), 'bf');
@@ -26,7 +26,7 @@ test('filtri: modalità, piattaforma, recenti e avvio impostato', () => {
   assert.equal(ids(filterGames(library, { tags: ['competitive'], platforms: ['wii'] })), '');
 });
 
-test('estrazione: tre giochi diversi, sempre dentro il filtro', () => {
+test('pick: three different games, always within the filter', () => {
   const pool = filterGames(library, { onlyLaunchable: false });
   for (let i = 0; i < 200; i += 1) {
     const picks = pickGames(pool, {});
@@ -36,12 +36,12 @@ test('estrazione: tre giochi diversi, sempre dentro il filtro', () => {
   }
 });
 
-test('estrazione: con meno di tre giochi ne restituisce quanti ce ne sono', () => {
+test('pick: with fewer than three games it returns as many as there are', () => {
   assert.deepEqual(pickGames([library[0]], {}), ['a', null, null]);
   assert.deepEqual(pickGames([], {}), [null, null, null]);
 });
 
-test('estrazione: i giochi bloccati restano al loro posto', () => {
+test('pick: locked games stay in place', () => {
   for (let i = 0; i < 100; i += 1) {
     const picks = pickGames(library, { locked: [null, 'b', null], previous: ['a', 'b', 'c'] });
     assert.equal(picks[1], 'b');
@@ -49,19 +49,19 @@ test('estrazione: i giochi bloccati restano al loro posto', () => {
   }
 });
 
-test('ritiro: si evitano i giochi appena usciti, se ce ne sono altri', () => {
+test('re-roll: games just shown are avoided, if there are others', () => {
   for (let i = 0; i < 100; i += 1) {
     const picks = pickGames(library, { previous: ['a', 'b', 'c'] });
     assert.deepEqual(picks.slice().sort(), ['d', 'e', 'f']);
   }
-  // Con soli 4 giochi ne servono per forza alcuni già visti.
+  // With only 4 games some already-seen ones are unavoidable.
   const small = library.slice(0, 4);
   const picks = pickGames(small, { previous: ['a', 'b', 'c'] });
   assert.equal(picks.filter(Boolean).length, 3);
-  assert.ok(picks.includes('d'), 'il gioco nuovo c’è sempre');
+  assert.ok(picks.includes('d'), 'the new game is always there');
 });
 
-test('estrazione equa: ogni gioco può uscire', () => {
+test('fair pick: every game can come up', () => {
   const seen = new Set();
   for (let i = 0; i < 300; i += 1) pickGames(library, {}).forEach((id) => seen.add(id));
   assert.equal(seen.size, library.length);

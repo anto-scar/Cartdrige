@@ -4,9 +4,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 const EVENTS = new Set(['state', 'progress', 'launch-error', 'notice']);
 
-contextBridge.exposeInMainWorld('ludoteca', {
+contextBridge.exposeInMainWorld('cartridge', {
   async call(method, args) {
-    const reply = await ipcRenderer.invoke('ludoteca', method, args || {});
+    const reply = await ipcRenderer.invoke('cartridge', method, args || {});
     if (reply.error) throw new Error(reply.error);
     return reply.value;
   },

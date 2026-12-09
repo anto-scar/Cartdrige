@@ -37,7 +37,7 @@ img { display: block; }
 .muted { color: var(--muted); }
 .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
 
-/* ——— Struttura ——— */
+/* ——— Structure ——— */
 #app { height: 100vh; display: grid; grid-template-rows: 40px 52px minmax(0, 1fr) 44px; }
 #titlebar {
   background: var(--bg-deep);
@@ -80,7 +80,7 @@ img { display: block; }
 .icon-btn.big { width: 40px; height: 40px; background: var(--panel); }
 .icon-btn.on { color: #ff6b81; }
 
-/* ——— Barra laterale ——— */
+/* ——— Sidebar ——— */
 .home-btn {
   margin: 12px 12px 8px; padding: 8px 12px; background: var(--panel); border-radius: var(--radius);
   color: var(--bright); font-weight: 600;
@@ -109,7 +109,7 @@ img { display: block; }
 .side-item.running .side-name { color: var(--play-1); }
 .side-empty { padding: 16px 14px; color: var(--muted); }
 
-/* ——— Libreria ——— */
+/* ——— Library ——— */
 .library { padding: 20px 28px 36px; }
 .shelf h2, .toolbar h2 { font-size: 14px; font-weight: 600; letter-spacing: .06em; color: #b7c3d6; }
 .shelf { margin-bottom: 24px; }
@@ -158,7 +158,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .empty-inline { padding: 40px 0; }
 .center { justify-content: center; }
 
-/* ——— Pagina del gioco ——— */
+/* ——— Game page ——— */
 .hero { position: relative; height: 320px; background: var(--panel) center / cover no-repeat; overflow: hidden; }
 .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 26, 35, 0) 40%, var(--bg) 100%); }
 .hero.plain { background: linear-gradient(120deg, #22344e, #151c28); }
@@ -209,7 +209,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .chips.editable .chip.on, .chip.pick.on { background: var(--accent-soft); border-color: var(--accent); color: var(--bright); }
 .chips.editable .chip:hover, .chip.pick:hover { border-color: #4a5b75; color: var(--bright); }
 
-/* ——— Pagine ——— */
+/* ——— Pages ——— */
 .page { padding: 28px 36px 44px; max-width: 1080px; display: grid; gap: 16px; align-content: start; }
 .page h1 { font-size: 26px; font-weight: 500; color: var(--bright); }
 .page h2 { font-size: 16px; color: var(--bright); font-weight: 600; margin-top: 10px; }
@@ -224,7 +224,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .preset:hover { border-color: var(--accent); background: var(--panel-2); }
 .preset small { color: var(--muted); }
 
-/* ——— Cosa gioco? ——— */
+/* ——— What to play? ——— */
 .filters { background: var(--panel); border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 16px; }
 .filter-group { display: grid; gap: 8px; justify-items: start; }
 .field-label { font-size: 12px; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
@@ -243,7 +243,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .slot small { text-align: center; }
 .slot .row-actions { justify-content: center; }
 
-/* ——— Pulsanti e moduli ——— */
+/* ——— Buttons and forms ——— */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; padding: 6px 16px;
   background: var(--panel-2); border-radius: var(--radius); color: var(--bright); font-weight: 500; white-space: nowrap;
@@ -274,7 +274,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .note { padding: 10px 14px; background: var(--panel); border-radius: var(--radius); color: #aab7ca; }
 .note.warn { background: rgba(233, 180, 79, .12); color: #f0cf8c; }
 
-/* ——— Finestre ——— */
+/* ——— Dialogs ——— */
 .modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(6, 9, 13, .72); display: grid; place-items: center; padding: 24px; animation: fade .12s ease-out; }
 .modal { background: #1b2331; border: 1px solid var(--line); border-radius: 6px; width: 100%; max-height: calc(100vh - 48px); display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(0, 0, 0, .6); }
 .modal.sm { max-width: 440px; } .modal.md { max-width: 580px; } .modal.lg { max-width: 760px; } .modal.xl { max-width: 1100px; }

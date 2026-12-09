@@ -1,7 +1,7 @@
 import { h, icon } from './dom.js';
 import { app, imageUrl, platformLabel, tagLabel, isRunning } from './state.js';
 
-// Copertina con ripiego: se manca l'immagine si disegna una tessera con il titolo.
+// Cover with fallback: if the image is missing, a tile with the title is drawn.
 export function cover(game, className = '') {
   const box = h('div', { class: `cover ${className}` });
   const file = game.images.cover;
@@ -13,7 +13,7 @@ export function cover(game, className = '') {
   }
   const bg = h('img', { class: 'cover-bg', src: imageUrl(file), alt: '', 'aria-hidden': 'true' });
   const fg = h('img', { class: 'cover-fg', src: imageUrl(file), alt: game.title, loading: 'lazy' });
-  // Le copertine orizzontali o quadrate vengono contenute senza tagliarle.
+  // Wide or square covers are contained without cropping.
   fg.addEventListener('load', () => {
     if (fg.naturalWidth / fg.naturalHeight > 0.8) box.classList.add('wide');
   });
@@ -35,7 +35,7 @@ function hue(text) {
 export function gameCard(game, { onOpen, onMenu, size = '' }) {
   const card = h('button', { class: `card ${size}`, title: game.title, onClick: onOpen, onContextmenu: onMenu },
     cover(game),
-    isRunning(game.id) && h('span', { class: 'badge running' }, 'In esecuzione'),
+    isRunning(game.id) && h('span', { class: 'badge running' }, 'Running'),
     game.favorite && h('span', { class: 'badge fav' }, icon('heart', 12)),
     h('span', { class: 'card-name' }, game.title));
   return card;
