@@ -1,4 +1,4 @@
-import { h } from '../dom.js';
+import { h, icon } from '../dom.js';
 import { app, getPrefs, setPrefs, notify, navigate, platformLabel, call } from '../state.js';
 import { gameCard } from '../components.js';
 import { compareText } from '../format.js';
@@ -53,7 +53,7 @@ export function renderLibrary() {
 
 function emptyLibrary() {
   return h('div', { class: 'empty-state' },
-    h('div', { class: 'empty-logo' }, 'C'),
+    h('div', { class: 'empty-logo' }, icon('cartridge', 44)),
     h('h2', {}, 'Your library is empty'),
     h('p', {}, 'Add the games that are not on Steam: Cartridge looks up covers and info online, you just say how to launch them.'),
     h('div', { class: 'row-actions center' },
